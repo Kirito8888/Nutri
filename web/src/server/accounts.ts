@@ -1,4 +1,6 @@
 import { db } from "./db";
+import { allow } from "./limit";
+import { mail } from "./notify";
 import { UserError } from "./errors";
 import { hashPassword, hashToken, newToken, verifyPassword } from "./password";
 
@@ -59,4 +61,39 @@ export async function changePassword(userId: string, current: string, next: stri
   await db.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(next) } });
   // Cierra las demás sesiones; quien llama abre una nueva.
   await db.session.deleteMany({ where: { userId } });
+}
+
+// Responde igual exista o no la cuenta: no revela quién está registrado.
+export async function requestReset(rawEmail: string, origin: string) {
+  const email = rawEmail.trim().toLowerCase();
+  if (!allow(`reset:${email}`, 3, 36e5) || !allow("reset:*", 30, 36e5)) return;
+  const user = await db.user.findUnique({ where: { email }, include: { patient: true } });
+  if (!user || user.patient?.archivedAt) return;
+  const token = newToken();
+  await db.$transaction([
+    db.accessToken.deleteMany({ where: { userId: user.id, kind: "PASSWORD_RESET" } }),
+    db.accessToken.create({ data: { kind: "PASSWORD_RESET", tokenHash: hashToken(token), userId: user.id, expiresAt: new Date(Date.now() + 36e5) } }),
+  ]);
+  await mail(`reset:${hashToken(token)}`, email, "Cambia tu contraseña",
+    `Elige una nueva aquí (el enlace dura una hora y sirve una vez): ${origin}/recuperar/${token}\nSi no lo has pedido, no hagas nada.`);
+}
+
+export async function findReset(token: string) {
+  const row = await db.accessToken.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: true } });
+  if (!row || row.kind !== "PASSWORD_RESET" || row.usedAt || row.expiresAt < new Date() || !row.user) return null;
+  return { id: row.id, user: row.user };
+}
+
+export async function resetPassword(token: string, password: string) {
+  const found = await findReset(token);
+  if (!found) throw new UserError("El enlace ya no es válido. Pide otro.");
+  if (password.length < 10 || password.length > 200) throw new UserError("La contraseña necesita al menos 10 caracteres.");
+  const passwordHash = await hashPassword(password);
+  await db.$transaction(async (tx) => {
+    const used = await tx.accessToken.updateMany({ where: { id: found.id, usedAt: null }, data: { usedAt: new Date() } });
+    if (used.count !== 1) throw new UserError("El enlace ya se ha usado.");
+    await tx.user.update({ where: { id: found.user.id }, data: { passwordHash } });
+    await tx.session.deleteMany({ where: { userId: found.user.id } });
+  });
+  return found.user;
 }

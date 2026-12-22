@@ -1,4 +1,5 @@
-import { Apple, ArrowLeftRight, CalendarDays, ChefHat, Copy, Home, LogOut, MessageCircle, Users } from "lucide-react";
+import { Apple, ArrowLeftRight, CalendarDays, ChefHat, Copy, Home, LogOut, MessageCircle, Settings, Users } from "lucide-react";
+import Link from "next/link";
 import { IconButton } from "@/components/ui/button";
 import { unreadForProfessional } from "@/server/messages";
 import { requireProfessional } from "@/server/session";
@@ -23,6 +24,7 @@ export default async function ProLayout({ children }: { children: React.ReactNod
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-header print:hidden items-center justify-end gap-2 border-b border-border bg-surface px-4">
           <span className="truncate text-text-muted">{pro.name}</span>
+          <Link href="/ajustes" aria-label="Ajustes" className="flex size-10 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted"><Settings aria-hidden className="size-5" /></Link>
           <form action={logout}>
             <IconButton label="Cerrar sesión" type="submit"><LogOut aria-hidden className="size-5" /></IconButton>
           </form>

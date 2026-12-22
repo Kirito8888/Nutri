@@ -7,7 +7,7 @@ import { Button } from "./ui/button";
 import { Input, Select } from "./ui/field";
 import { Alert, Badge } from "./ui/surface";
 
-type Hit = { type: "food" | "recipe"; id: string; name: string; kcal: number | null; per: string; measures: { id: string; name: string; grams: number }[] };
+type Hit = { type: "food" | "recipe"; id: string; name: string; kcal?: number | null; per: string; measures: { id: string; name: string; grams: number }[] };
 
 // Combobox: escribir, flechas, Intro para elegir, Esc para cerrar.
 export function FoodPicker({ action, label, submit = "Añadir", quantity, recipes, children }: {
@@ -97,7 +97,7 @@ export function FoodPicker({ action, label, submit = "Añadir", quantity, recipe
                   onPointerDown={(e) => { e.preventDefault(); choose(h); }}
                   className="flex cursor-pointer justify-between gap-3 rounded-sm px-3 py-2 aria-selected:bg-accent-soft">
                   <span>{h.name} {h.type === "recipe" && <Badge>Receta</Badge>}</span>
-                  <span className="shrink-0 text-text-muted">{h.kcal === null ? "sin dato" : `${kcal.format(h.kcal)} kcal/${h.per}`}</span>
+                  <span className="shrink-0 text-text-muted">{h.kcal === undefined ? "" : h.kcal === null ? "sin dato" : `${kcal.format(h.kcal)} kcal/${h.per}`}</span>
                 </li>
               ))}
               {!hits.length && <li className="px-3 py-2 text-text-muted">Sin resultados.</li>}

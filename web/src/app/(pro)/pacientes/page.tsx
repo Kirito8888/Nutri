@@ -4,16 +4,16 @@ import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Card, CollapsibleCard, EmptyState } from "@/components/ui/surface";
-import { listPatients } from "@/server/patients";
+import { listArchived, listPatients } from "@/server/patients";
 import { requireProfessional } from "@/server/session";
 import { addPatient } from "../actions";
 
 export const metadata = { title: "Pacientes · Nutri" };
 
-export default async function PatientsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function PatientsPage({ searchParams }: { searchParams: Promise<{ q?: string; archivados?: string }> }) {
   const pro = await requireProfessional();
-  const { q = "" } = await searchParams;
-  const patients = await listPatients(pro.id, q);
+  const { q = "", archivados } = await searchParams;
+  const [patients, archived] = await Promise.all([listPatients(pro.id, q), listArchived(pro.id)]);
   return (
     <>
       <h1 className="text-xl">Pacientes</h1>
@@ -53,6 +53,13 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
             hint={q ? "Prueba con otro nombre." : "Crea la primera ficha para empezar."} />
         )}
       </Card>
+      {archived.length > 0 && (archivados ? (
+        <Card title="Archivados">
+          <ul className="divide-y divide-border">
+            {archived.map((p) => <li key={p.id}><Link href={`/pacientes/${p.id}/informacion`} className="flex min-h-12 items-center py-2 break-words hover:text-accent">{p.name}</Link></li>)}
+          </ul>
+        </Card>
+      ) : <p><Link href="/pacientes?archivados=1" className="text-accent underline">Ver archivados ({archived.length})</Link></p>)}
     </>
   );
 }

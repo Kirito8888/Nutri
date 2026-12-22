@@ -128,3 +128,31 @@ foto y «me gusta». Sin sesión, `/api/archivos` y `/api/alimentos` responden 4
 No comprobado en el navegador: cambiar la contraseña (hay prueba), marcar un objetivo (hay prueba), apuntar solo
 foto, días anteriores, elegir una alternativa (hay prueba), archivo de más de 10 MB, los avisos de permiso
 desactivado, el ancho completo de 1440 px en la app del paciente, teclado y lector de pantalla.
+
+## 2026-12-22 · Hito 6 (cierre)
+
+| pantalla | estado | qué falta |
+| --- | --- | --- |
+| S11 recuperar contraseña | hecha | — |
+| S26 permisos y envío del plan | parcial | contraseña temporal, PDF adjunto |
+| S36 configuración | parcial | mediciones visibles, plan e impresión |
+| S37 perfil | parcial | logo, color, varios centros, secretaría |
+| S39 exportar | parcial | descarga en vez de correo; sin diario, planes ni archivos; sin preferencias de avisos |
+| S18 datos, archivar y borrar | hecha | — |
+
+Decisiones: archivar quita sesiones y enlaces y anula las citas pendientes. Borrar pide escribir el nombre y
+elimina ficha, archivos del disco, cuenta y avisos ligados a ese paciente. Queda en `AuditLog` el identificador y
+la acción, sin datos personales. La recuperación responde igual exista o no la cuenta, con 3 peticiones por correo
+y hora (en memoria). El CSV neutraliza fórmulas. Los enlaces usan `APP_URL` o localhost, nunca un `Host` ajeno.
+
+No entra: borrar la cuenta del profesional (se haría borrando la base local).
+
+Límites del borrado: los avisos al profesional sobre citas pueden conservar el nombre del paciente en la bandeja
+local, y las copias de la base hechas antes no se tocan.
+
+Comprobado: tipos, 50 pruebas y `next build`. En el navegador, a 375 px: recuperar la contraseña hasta entrar y
+reutilizar el enlace (rechazado); guardar perfil y preguntas; las dos descargas; quitar un permiso; envío del plan
+sin acceso (avisa); archivar, recuperar, borrar con nombre mal y bien. Ajustes a 1440 px.
+
+No comprobado en el navegador: editar los datos de una ficha, envío del plan con acceso, cambiar la contraseña del
+profesional, abrir el CSV en Excel, teclado y lector de pantalla.

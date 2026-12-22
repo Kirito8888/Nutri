@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { appOrigin } from "@/server/origin";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -18,12 +18,6 @@ import { requireProfessional } from "@/server/session";
 
 const day = z.iso.date("Escribe una fecha válida.");
 const refresh = () => revalidatePath("/pacientes", "layout");
-
-// El origen sale de la configuración, no de la cabecera Host, que el cliente controla.
-async function appOrigin() {
-  const local = (await headers()).get("host") ?? "";
-  return process.env.APP_URL ?? (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(local) ? `http://${local}` : "http://localhost:3000");
-}
 
 export async function addPatient(_: FormState, form: FormData) {
   return run(form, async () => {

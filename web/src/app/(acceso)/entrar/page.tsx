@@ -15,6 +15,7 @@ export default function LoginPage() {
           <Input label="Contraseña" name="password" type="password" autoComplete="current-password" required />
         </ActionForm>
       </Card>
+      <p className="text-center"><Link href="/recuperar" className="text-accent underline">He olvidado la contraseña</Link></p>
       <p className="text-center">¿Eres nutricionista y aún no tienes cuenta? <Link href="/registro" className="text-accent underline">Crear una</Link></p>
     </>
   );

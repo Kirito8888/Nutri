@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { FileUpload } from "@/components/file-upload";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea } from "@/components/ui/field";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { Alert, Card, CollapsibleCard } from "@/components/ui/surface";
 import { CLINICAL_SECTIONS, FIELD_MAX } from "@/lib/clinical";
 import { formatDay, today } from "@/lib/dates";
@@ -12,6 +12,7 @@ import { getRecord, listForms, listObservations } from "@/server/clinical";
 import { listConsultations } from "@/server/consultations";
 import { listFiles } from "@/server/files";
 import { observe, openConsultation, removeFile, removeObservation, saveClinical, sendForm, writeConsultation } from "../../../actions";
+import { archive, destroy, editPatient } from "../../../manage-actions";
 import { loadPatient } from "../load";
 
 const CATEGORIES = { BLOOD_TEST: "Analítica", REPORT: "Informe", PROGRESS_PHOTO: "Foto de evolución", MEAL_PLAN: "Plan anterior", OTHER: "Otro" };
@@ -59,6 +60,21 @@ export default async function InfoPage({ params }: { params: Promise<{ id: strin
         <dl className="grid gap-4 sm:grid-cols-2">
           {rows.map(([k, v]) => <div key={k}><dt className="text-text-muted">{k}</dt><dd className="font-semibold break-words">{v}</dd></div>)}
         </dl>
+        <div className="mt-4 border-t border-border pt-4">
+          <ActionForm action={editPatient.bind(null, patient.id)} submit="Guardar datos" variant="secondary">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input label="Nombre y apellidos" name="name" defaultValue={patient.name} required maxLength={120} />
+              <Select label="Sexo para el cálculo" name="sex" defaultValue={patient.sex}>
+                <option value="FEMALE">Mujer</option>
+                <option value="MALE">Hombre</option>
+              </Select>
+              <Input label="Fecha de nacimiento" name="birthDate" type="date" defaultValue={patient.birthDate} required />
+              <Input label="País" name="country" defaultValue={patient.country} required />
+              <Input label="Correo" name="email" type="email" defaultValue={patient.email ?? ""} hint={patient.userId ? "Es con el que entra en la app." : undefined} />
+              <Input label="Teléfono" name="phone" type="tel" defaultValue={patient.phone ?? ""} maxLength={30} />
+            </div>
+          </ActionForm>
+        </div>
       </CollapsibleCard>
 
       <Card title="Formulario previo">
@@ -130,6 +146,22 @@ export default async function InfoPage({ params }: { params: Promise<{ id: strin
           </ul>
         )}
       </Card>
+      <CollapsibleCard title="Archivar o borrar">
+        <div className="flex flex-col gap-4">
+          {!patient.archivedAt && (
+            <div>
+              <p className="mb-2 text-text-muted">Archivar quita su acceso y anula las citas pendientes. Sus datos se conservan y puedes recuperarla.</p>
+              <ConfirmDelete label="Archivar ficha" text="Archivar ficha" confirm="Archivar" action={archive.bind(null, patient.id)} />
+            </div>
+          )}
+          <div className="border-t border-border pt-4">
+            <p className="mb-2 text-danger">Borrar elimina para siempre su historia, mediciones, planes, diario, mensajes, archivos y cuenta. No se puede deshacer.</p>
+            <ActionForm action={destroy.bind(null, patient.id)} submit="Borrar para siempre" variant="danger">
+              <Input label={`Para confirmarlo, escribe «${patient.name}»`} name="confirm" autoComplete="off" required />
+            </ActionForm>
+          </div>
+        </div>
+      </CollapsibleCard>
     </>
   );
 }

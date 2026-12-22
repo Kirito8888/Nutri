@@ -1,13 +1,13 @@
 feature,area,priority,original,clone,notes
 Alta de profesional con email y prueba gratuita de 14 días,acceso,must,yes,partial,S09; hito 1: registro y sesión; sin prueba de 14 días (adaptado)
-Inicio de sesión y recuperación de contraseña,acceso,must,yes,partial,S10 S11; falta recuperar contraseña
+Inicio de sesión y recuperación de contraseña,acceso,must,yes,yes,S10 S11; hito 6; enlace de una hora en bandeja local
 Inicio de sesión con Google o Microsoft,acceso,could,yes,no,mencionado en la ayuda de la app profesional
 Registrar paciente con nombre género fecha de nacimiento y país,pacientes,must,yes,yes,S17; únicos campos obligatorios; hito 1
-Lista de pacientes con búsqueda y filtros,pacientes,must,yes,partial,S16; por centro etiqueta y activos del mes; solo búsqueda por nombre; faltan filtros
+Lista de pacientes con búsqueda y filtros,pacientes,must,yes,partial,"S16; búsqueda por nombre y archivados; sin etiqueta, centro ni activos del mes"
 Etiquetas de pacientes,pacientes,should,yes,no,S16 S28; también segmentan mensajes
 Importación masiva de pacientes,pacientes,should,yes,no,S16
 Estadísticas de pacientes nuevos por género y edad,pacientes,could,yes,no,S16
-Exportar datos de pacientes a CSV por email,pacientes,must,yes,no,S39; portabilidad y RGPD
+Exportar datos de pacientes a CSV por email,pacientes,must,yes,yes,"S39; hito 6; descarga directa en vez de correo: fichas con historia y mediciones; sin diario, planes ni archivos"
 Perfil de paciente con pestañas de consulta,consulta,must,yes,partial,S18-S26; 6 pestañas en versión mínima
 Iniciar y finalizar una consulta,consulta,must,yes,yes,S18 S26; icono de bandera; hito 2
 Notas por consulta con fecha,consulta,must,yes,yes,S26; hito 2; en la pestaña Información
@@ -94,8 +94,8 @@ Ingesta registrada frente a objetivos,seguimiento,must,yes,yes,S24; hito 5; ener
 Seguimiento global de todos los pacientes,seguimiento,should,yes,no,S29
 Invitar al paciente por email o contraseña temporal,entrega,must,yes,partial,S26; enlace de 48 h; enlace de 48 h en bandeja local; sin contraseña temporal
 Invitar al paciente por SMS,entrega,could,yes,no,S26; solo en algunos países
-Permisos por paciente en la app,entrega,must,yes,no,S26; diario peso chat citas nutrición y valoración
-Enviar el plan por email,entrega,must,yes,no,S26
+Permisos por paciente en la app,entrega,must,yes,yes,"S26; hito 6; diario, peso, mensajes, citas y nutrición; no hay valoración de consultas"
+Enviar el plan por email,entrega,must,yes,partial,S26; hito 6; enlace al plan en bandeja local; sin PDF adjunto
 Chat con archivos,mensajes,must,yes,yes,S28 S56; hito 5; sin tiempo real: se ve al recargar
 Archivar conversaciones,mensajes,should,yes,no,S28
 Mensaje a un grupo por etiqueta,mensajes,could,yes,no,S28
