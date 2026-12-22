@@ -1,0 +1,23 @@
+import { LogOut, Users } from "lucide-react";
+import { IconButton } from "@/components/ui/button";
+import { requireProfessional } from "@/server/session";
+import { logout } from "../(acceso)/actions";
+import { ProRail } from "./rail";
+
+export default async function ProLayout({ children }: { children: React.ReactNode }) {
+  const pro = await requireProfessional();
+  return (
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <ProRail icon={<Users aria-hidden className="size-5" />} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-header items-center justify-end gap-2 border-b border-border bg-surface px-4">
+          <span className="truncate text-text-muted">{pro.name}</span>
+          <form action={logout}>
+            <IconButton label="Cerrar sesión" type="submit"><LogOut aria-hidden className="size-5" /></IconButton>
+          </form>
+        </header>
+        <main className="mx-auto flex w-full max-w-content flex-col gap-4 p-4 md:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}

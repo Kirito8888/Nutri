@@ -1,0 +1,132 @@
+feature,area,priority,original,clone,notes
+Alta de profesional con email y prueba gratuita de 14 días,acceso,must,yes,partial,S09; hito 1: registro y sesión; sin prueba de 14 días (adaptado)
+Inicio de sesión y recuperación de contraseña,acceso,must,yes,partial,S10 S11; falta recuperar contraseña
+Inicio de sesión con Google o Microsoft,acceso,could,yes,no,mencionado en la ayuda de la app profesional
+Registrar paciente con nombre género fecha de nacimiento y país,pacientes,must,yes,yes,S17; únicos campos obligatorios; hito 1
+Lista de pacientes con búsqueda y filtros,pacientes,must,yes,partial,S16; por centro etiqueta y activos del mes; solo búsqueda por nombre; faltan filtros
+Etiquetas de pacientes,pacientes,should,yes,no,S16 S28; también segmentan mensajes
+Importación masiva de pacientes,pacientes,should,yes,no,S16
+Estadísticas de pacientes nuevos por género y edad,pacientes,could,yes,no,S16
+Exportar datos de pacientes a CSV por email,pacientes,must,yes,no,S39; portabilidad y RGPD
+Perfil de paciente con pestañas de consulta,consulta,must,yes,partial,S18-S26; 6 pestañas en versión mínima
+Iniciar y finalizar una consulta,consulta,must,yes,no,S18 S26; icono de bandera
+Notas por consulta con fecha,consulta,must,yes,no,S26
+Motivo expectativas y objetivos clínicos,historial clínico,must,yes,no,S18
+Historia de hábitos dietética y patológica,historial clínico,must,yes,no,S18; campos exactos por confirmar
+Observaciones fechadas en texto libre,historial clínico,must,yes,no,S18
+Recordatorio alimentario tomado en consulta,historial clínico,should,yes,no,S18
+Archivos del paciente por categoría,historial clínico,must,yes,no,S18; solo los ve el profesional
+Formulario de evaluación previo por enlace único,historial clínico,must,yes,no,S45; rellena la pestaña Información; un solo envío
+Elegir qué preguntas muestra el formulario,historial clínico,should,yes,no,S36; el original no admite preguntas propias
+Informe PDF de la información del paciente,historial clínico,should,yes,no,S18; guardar en archivos o imprimir
+Historial de embarazo y cálculo de trimestre,historial clínico,should,yes,no,S18; a partir de la última regla
+Registrar mediciones individuales o en lote,mediciones,must,yes,partial,S19; solo peso y altura
+Elegir qué mediciones se usan,mediciones,should,yes,no,S36; catálogo muy amplio
+Histórico y gráfica por medición,mediciones,must,yes,no,S19
+Parámetros de analítica de sangre,mediciones,should,yes,no,S19
+Composición corporal con ecuaciones predictivas,mediciones,should,yes,no,S19; pliegues
+Objetivos por medición con fecha límite,mediciones,must,yes,no,S18 S19
+Informe PDF de mediciones,mediciones,should,yes,no,S19
+Importar CSV de InBody,mediciones,could,yes,no,S19
+Integración con básculas InBody y AKERN,mediciones,could,yes,skip,requiere hardware y acuerdos con los fabricantes
+IMC y su categoría,cálculo nutricional,must,yes,yes,S20; adultos
+Peso objetivo y peso recomendado,cálculo nutricional,must,yes,no,S20; fórmula de Robinson
+Metabolismo basal con varias ecuaciones,cálculo nutricional,must,yes,partial,S20; el original ofrece 10; 2 ecuaciones; coeficientes sin cotejar con los artículos originales
+Nivel de actividad por PAL o por actividades MET,cálculo nutricional,must,yes,partial,S20; solo factor PAL; sin MET
+Gasto energético diario por EER o TMB x PAL,cálculo nutricional,must,yes,partial,S20; solo TMB x PAL; sin EER
+Reparto de macronutrientes y fibra en % g y g por kg,cálculo nutricional,must,yes,partial,"S20; deslizadores; % y gramos; sin fibra, g/kg ni deslizadores"
+Hasta 7 planificaciones por paciente,cálculo nutricional,should,yes,no,S20; días de entreno y descanso
+Fuente de recomendación de micronutrientes seleccionable,cálculo nutricional,should,yes,no,S20; IOM SACN ANSES SINU NHMRC
+Curvas de crecimiento infantil OMS,cálculo nutricional,could,yes,no,S20
+Requerimientos y ganancia de peso en embarazo,cálculo nutricional,could,yes,no,S20; IOM y Atalah
+Buscador de alimentos con filtro por base de datos,alimentos,must,yes,partial,S22; 18 alimentos de ejemplo; sin filtro por base
+Ordenar alimentos por nutriente,alimentos,should,yes,no,S22 S30
+Crear alimento propio por 100 g con medidas caseras,alimentos,must,yes,no,S30
+Crear suplementos dietéticos,alimentos,could,yes,no,S30
+Bases oficiales de composición de alimentos,alimentos,must,yes,no,S30; importar solo las que tengan licencia compatible
+Plan alimentario con 6 comidas por defecto,plan alimentario,must,yes,yes,S21; hito 1
+Añadir renombrar cambiar hora y borrar comidas,plan alimentario,must,yes,no,S21
+Añadir alimentos con ración y nombre visible editable,plan alimentario,must,yes,partial,S21; solo gramos; sin medidas caseras ni nombre editable
+Reordenar alimentos arrastrando,plan alimentario,should,yes,no,S21; tirador visible en la captura
+Secciones de comida y cena configurables,plan alimentario,should,yes,no,S21 S36
+Planes distintos por día de la semana,plan alimentario,must,yes,no,S21; copiar y agrupar días
+Panel de análisis en vivo frente al objetivo,plan alimentario,must,yes,partial,"S21; energía macros fibra y micros; energía, macros y fibra; sin micronutrientes; se actualiza al añadir"
+Análisis por comida y por micronutriente,plan alimentario,must,yes,partial,S21; solo energía por comida
+Alimentos que más aportan a cada nutriente,plan alimentario,should,yes,no,descrito en la guía de 2019
+Alternativas de alimento con O,plan alimentario,must,yes,no,S21
+Equivalentes automáticos por energía o macro,plan alimentario,must,yes,no,S22; recalcular en bloque
+Listas de equivalentes y grupos de alimentos,plan alimentario,should,yes,no,S32
+Plantillas de plan propias y duplicables,plan alimentario,must,yes,no,S33
+Plantillas del sistema,plan alimentario,should,yes,no,S33; hay que redactar unas propias
+Importar plan reemplazando o sumando,plan alimentario,must,yes,no,S23
+Importar plan o comida de otro paciente,plan alimentario,should,yes,no,S23
+Programar la publicación de un plan,plan alimentario,should,yes,no,S23; permite planes de varias semanas
+Generador automático de planes,plan alimentario,could,yes,no,solo mencionado en la ayuda; sin detalle público
+PDF del plan con logo y secciones configurables,plan alimentario,must,yes,no,S21 S36
+Crear recetas con ingredientes y nutrición por ración,recetas,must,yes,no,S31
+Usar recetas en el plan,recetas,must,yes,no,S21
+PDF de receta con o sin información nutricional,recetas,could,yes,no,S31
+Biblioteca de miles de recetas de la red,recetas,could,yes,skip,contenido de Nutrium y de sus profesionales
+Recomendaciones de actividad física por MET,recomendaciones,should,yes,no,S25
+Alimentos a evitar,recomendaciones,must,yes,no,S25
+Objetivo de agua,recomendaciones,should,yes,no,S25
+Recomendaciones libres con plantillas,recomendaciones,must,yes,no,S25 S33
+Calendario día semana y mes,agenda,must,yes,no,S13
+Crear cita en dos pasos,agenda,must,yes,no,S14; paciente y después datos
+Eventos personales en el calendario,agenda,should,yes,no,S13
+Horario laboral por centro,agenda,must,yes,no,S15
+Varios centros de trabajo con logo,agenda,should,yes,no,S37
+Servicios con duración y precio,agenda,must,yes,no,S37; necesarios para la reserva online
+Página pública de reservas,agenda,must,yes,no,S43
+Aprobar rechazar o dejar caducar solicitudes,agenda,must,yes,no,S13
+Avisos por email al reprogramar o cancelar,agenda,must,yes,no,S13
+Recordatorio previo a la cita,agenda,must,yes,no,S47
+Paciente confirma o rechaza la cita,agenda,should,yes,no,S47; reprogramar en la app no está claro
+Sincronizar citas hacia Google Calendar,agenda,should,yes,no,S38; unidireccional
+Estadísticas de agenda y cumpleaños,agenda,could,yes,no,S13
+Enlace de Google Meet o Zoom en la cita,videollamada,should,yes,no,S14 S38
+Videollamada propia con chat y pantalla compartida,videollamada,could,yes,no,S41
+Notas de consulta con IA a partir de la transcripción,videollamada,could,yes,no,S27; requiere consentimiento y revisión legal
+Acciones rápidas de la IA a mediciones y objetivos,videollamada,could,yes,no,S27; siempre con confirmación
+Calendario de cumplimiento por colores,seguimiento,must,yes,partial,S24; sin comidas con cambios ni fotos
+Detalle de actividad con fotos notas y me gusta,seguimiento,must,yes,no,S24
+Ingesta registrada frente a objetivos,seguimiento,must,yes,partial,S24; lista de comidas del día; sin totales frente a objetivo
+Seguimiento global de todos los pacientes,seguimiento,should,yes,no,S29
+Invitar al paciente por email o contraseña temporal,entrega,must,yes,partial,S26; enlace de 48 h; enlace de 48 h en bandeja local; sin contraseña temporal
+Invitar al paciente por SMS,entrega,could,yes,no,S26; solo en algunos países
+Permisos por paciente en la app,entrega,must,yes,no,S26; diario peso chat citas nutrición y valoración
+Enviar el plan por email,entrega,must,yes,no,S26
+Chat con archivos,mensajes,must,yes,no,S28 S56
+Archivar conversaciones,mensajes,should,yes,no,S28
+Mensaje a un grupo por etiqueta,mensajes,could,yes,no,S28
+App: inicio con comidas agua actividad y próxima cita,app paciente,must,yes,partial,S47; solo comidas del día
+App: plan alimentario por día,app paciente,must,yes,no,S50
+App: recetas,app paciente,must,yes,no,S51
+App: diario con según plan editar u omitir,app paciente,must,yes,partial,"S48 S49; según plan, omitir y deshacer; sin editar"
+App: foto y comentario por comida,app paciente,must,yes,no,S49
+App: etiquetas de cumplimiento por comida,app paciente,should,yes,no,S49; umbral del 10%
+App: rachas de registro,app paciente,could,yes,no,S48
+App: registrar agua,app paciente,should,yes,no,S54
+App: registrar actividad física,app paciente,should,yes,no,S54
+App: sincronizar Apple Health y Google Fit,app paciente,could,yes,no,S54; exige app nativa
+App: mediciones con gráfica y distancia al objetivo,app paciente,must,yes,no,S53
+App: registrar peso,app paciente,must,yes,no,S53; único dato que introduce el paciente
+App: recomendaciones y objetivos marcables,app paciente,must,yes,no,S52
+App: lista de la compra automática hasta 5 semanas,app paciente,should,yes,no,S55
+App: lista de la compra manual,app paciente,could,yes,no,S55
+App: notificaciones de comidas agua y mensajes,app paciente,should,yes,no,S58
+App: unidades configurables,app paciente,could,yes,no,S58
+App: valorar la consulta,app paciente,could,yes,no,S57
+App para profesionales,app profesional,could,yes,no,S59; mensajes pacientes y citas
+Solicitudes de pago al paciente,pagos,should,yes,no,S34; Stripe
+Pago por adelantado al reservar con reembolso,pagos,should,yes,no,S43
+Historial saldo y transferencias,pagos,should,yes,no,S34
+Suscripción mensual o anual,suscripción,must,yes,no,S40
+Límite de pacientes activos al mes,suscripción,should,yes,no,S40; se reinicia el día 1
+Acceso de secretaría sin datos clínicos,equipo,should,yes,no,S37; limitable por centro
+Web y blog del profesional,web profesional,could,yes,no,S35 S44
+Registro de actividad,auditoría,should,yes,no,S42
+Interfaz en varios idiomas,plataforma,could,yes,no,siete idiomas en la web
+Web comercial con precios y preguntas frecuentes,web pública,must,yes,no,S02
+Más de 100 infografías y cursos,recursos,could,yes,skip,contenido propiedad de Nutrium
+Programa para empresas y red de nutricionistas,nutrium care,could,yes,skip,depende de su red sus clientes y sus acuerdos

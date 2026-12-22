@@ -1,0 +1,10 @@
+node_modules/
+.next/
+data/
+storage/
+*.db
+*.db-journal
+.env*
+next-env.d.ts
+*.tsbuildinfo
+src/generated/

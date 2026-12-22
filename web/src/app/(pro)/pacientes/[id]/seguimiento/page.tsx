@@ -1,0 +1,59 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { DayCell, DayLegend } from "@/components/ui/nutrition";
+import { Badge, Card } from "@/components/ui/surface";
+import { formatDay, formatTime, today } from "@/lib/dates";
+import { mealsOn, monthSummary } from "@/server/diary";
+import { loadPatient } from "../load";
+
+const STATUS = { AS_PLANNED: "Según el plan", SKIPPED: "Omitida", EDITED: "Con cambios", PHOTO_ONLY: "Solo foto" };
+const shift = (month: string, by: number) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + by, 1)).toISOString().slice(0, 7);
+
+export default async function FollowUpPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ dia?: string }> }) {
+  const { pro, patient } = await loadPatient(params);
+  const { dia } = await searchParams;
+  const selected = dia && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(dia) ? dia : today();
+  const month = selected.slice(0, 7);
+  const [days, meals] = await Promise.all([monthSummary(pro.id, patient.id, month), mealsOn(patient.id, selected)]);
+  const count = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
+  const offset = (new Date(`${month}-01T12:00:00Z`).getUTCDay() + 6) % 7;
+  const monthName = new Intl.DateTimeFormat("es-ES", { month: "long", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00Z`));
+  const base = `/pacientes/${patient.id}/seguimiento`;
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <Card title={`${monthName} ${month.slice(0, 4)}`} action={
+        <div className="flex gap-1">
+          <Link aria-label="Mes anterior" href={`${base}?dia=${shift(month, -1)}-01`} className="flex size-10 items-center justify-center rounded-md hover:bg-surface-muted"><ChevronLeft aria-hidden className="size-5" /></Link>
+          <Link aria-label="Mes siguiente" href={`${base}?dia=${shift(month, 1)}-01`} className="flex size-10 items-center justify-center rounded-md hover:bg-surface-muted"><ChevronRight aria-hidden className="size-5" /></Link>
+        </div>
+      }>
+        <div aria-hidden className="mb-1 grid grid-cols-7 gap-1 text-center text-xs text-text-muted">
+          {["L", "M", "X", "J", "V", "S", "D"].map((d) => <span key={d}>{d}</span>)}
+        </div>
+        <div className="mb-4 grid grid-cols-7 gap-1">
+          {Array.from({ length: offset }, (_, i) => <span key={`e${i}`} />)}
+          {Array.from({ length: count }, (_, i) => {
+            const d = `${month}-${String(i + 1).padStart(2, "0")}`;
+            return <DayCell key={d} day={i + 1} month={monthName} state={days.get(d) ?? "none"} href={`${base}?dia=${d}`} current={d === selected} />;
+          })}
+        </div>
+        <DayLegend />
+      </Card>
+      <Card title={formatDay(selected)}>
+        {meals.length ? (
+          <ul className="divide-y divide-border">
+            {meals.map((m) => (
+              <li key={m.id} className="py-3">
+                <div className="flex justify-between gap-3">
+                  <span className="font-semibold">{formatTime(m.timeMin)} · {m.name}</span>
+                  <Badge tone={m.status === "SKIPPED" ? "danger" : "success"}>{STATUS[m.status]}</Badge>
+                </div>
+                {m.items.length > 0 && <p className="text-text-muted">{m.items.map((i) => i.name).join(", ")}</p>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-text-muted">Sin comidas registradas este día.</p>}
+      </Card>
+    </div>
+  );
+}

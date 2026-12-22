@@ -1,0 +1,66 @@
+/* Generado por scripts/tokens.mjs. No editar a mano. */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --color-bg: #f5f5f7;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eeeef2;
+  --color-border: #e1e1e7;
+  --color-border-input: #82828f;
+  --color-text: #17171c;
+  --color-text-muted: #595966;
+  --color-accent: #4b46b4;
+  --color-accent-hover: #3c3894;
+  --color-accent-soft: #ecebfa;
+  --color-on-accent: #ffffff;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fdecea;
+  --color-success: #176c42;
+  --color-success-soft: #e4f4ea;
+  --color-warning: #8a5200;
+  --color-warning-soft: #fdf0d8;
+  --color-chart-protein: #257de0;
+  --color-chart-carbs: #f47230;
+  --color-chart-fat: #00b894;
+  --color-chart-fiber: #f2a600;
+  --font-sans: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-xs--font-weight: 500;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-sm--font-weight: 400;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-base--font-weight: 400;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-lg--font-weight: 600;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
+  --text-xl--font-weight: 700;
+  --text-display: 2rem;
+  --text-display--line-height: 2.5rem;
+  --text-display--font-weight: 700;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(20,20,35,.06), 0 1px 3px rgba(20,20,35,.08);
+  --shadow-pop: 0 12px 32px rgba(20,20,35,.18);
+  --ease-standard: cubic-bezier(.2,.8,.2,1);
+  --spacing-rail: 64px;
+  --spacing-header: 64px;
+  --spacing-aside: 320px;
+  --spacing-content: 1200px;
+  --spacing-tabbar: 64px;
+  --spacing-mobile: 480px;
+}
+
+:root {
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+}

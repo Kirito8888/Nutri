@@ -1,0 +1,950 @@
+// Esquema de la primera versión. Se copiará a prisma/schema.prisma al construir.
+// Prisma ORM 7.10.1 + SQLite. La URL de la base va en prisma.config.ts.
+//
+// Convenciones
+//  - Instantes: DateTime en UTC. Días de calendario: String "AAAA-MM-DD".
+//  - Horas de comida y jornada: minutos desde medianoche, en la zona del profesional.
+//  - Dinero: céntimos enteros + moneda.
+//  - valuePer100g nulo = dato desconocido, nunca cero.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ───────────────────────── Enumeraciones ─────────────────────────
+
+enum UserRole {
+  PROFESSIONAL
+  PATIENT
+}
+
+enum TokenKind {
+  PATIENT_INVITE
+  PASSWORD_RESET
+}
+
+enum Sex {
+  FEMALE
+  MALE
+}
+
+enum AppointmentStatus {
+  REQUESTED // la pidió el paciente; espera respuesta
+  UNCONFIRMED // la creó el profesional; falta que el paciente confirme
+  CONFIRMED
+  REJECTED
+  EXPIRED
+  CANCELLED
+  COMPLETED
+}
+
+enum RecordAuthor {
+  PROFESSIONAL
+  PATIENT
+}
+
+enum FileCategory {
+  MEAL_PLAN
+  PROGRESS_PHOTO
+  BLOOD_TEST
+  REPORT
+  DIARY_PHOTO
+  MESSAGE_ATTACHMENT
+  RECIPE_PHOTO
+  OTHER
+}
+
+enum MeasurementGroup {
+  BASIC
+  BODY_COMPOSITION
+  SKINFOLD
+  CIRCUMFERENCE
+  BLOOD
+}
+
+enum NutrientGroup {
+  ENERGY
+  MACRO
+  VITAMIN
+  MINERAL
+  OTHER
+}
+
+enum FoodKind {
+  FOOD
+  SUPPLEMENT
+}
+
+enum EquivalenceBasis {
+  ENERGY
+  PROTEIN
+  CARBOHYDRATE
+  FAT
+}
+
+enum EquivalentListKind {
+  EQUIVALENTS
+  FOOD_GROUP
+}
+
+enum MealPlanKind {
+  PATIENT
+  TEMPLATE
+}
+
+enum RecommendationKind {
+  ACTIVITY
+  AVOID
+  WATER
+  GENERAL
+}
+
+enum DiaryStatus {
+  AS_PLANNED
+  EDITED
+  SKIPPED
+  PHOTO_ONLY
+}
+
+enum DiaryChange {
+  SAME
+  SWAPPED
+  ADDED
+  NOT_EATEN
+}
+
+// ───────────────────────── Acceso ─────────────────────────
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique // siempre en minúsculas
+  passwordHash String // scrypt con sal por usuario
+  role         UserRole
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions     Session[]
+  tokens       AccessToken[]
+  professional Professional?
+  patient      Patient?
+  messages     Message[]
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique // SHA-256 del valor de la cookie
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Invitaciones de pacientes (48 h) y recuperación de contraseña (1 h). Un solo uso.
+model AccessToken {
+  id        String    @id @default(uuid())
+  kind      TokenKind
+  tokenHash String    @unique
+  userId    String?
+  patientId String?
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patient Patient? @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([patientId])
+}
+
+// ───────────────────────── Profesional y agenda ─────────────────────────
+
+model Professional {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  slug              String   @unique // /reservar/{slug}
+  name              String
+  licenseNumber     String?
+  phone             String?
+  address           String?
+  timezone          String   @default("Europe/Madrid")
+  logoFileId        String?  @unique
+  brandColor        String?
+  bookingEnabled    Boolean  @default(false)
+  requestTtlHours   Int      @default(48)
+  mealSections      Json // secciones de comida y cena
+  hiddenFormFields  Json // preguntas ocultas del formulario previo
+  enabledMeasures   Json // códigos de MeasurementType visibles
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user                    User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logo                    StoredFile?              @relation("ProfessionalLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  services                Service[]
+  workingHours            WorkingHours[]
+  events                  CalendarEvent[]
+  appointments            Appointment[]
+  slots                   AppointmentSlot[]
+  patients                Patient[]
+  tags                    Tag[]
+  files                   StoredFile[]             @relation("FileOwner")
+  foods                   Food[]
+  recipes                 Recipe[]
+  equivalentLists         EquivalentList[]
+  mealPlans               MealPlan[]
+  recommendationTemplates RecommendationTemplate[]
+}
+
+model Service {
+  id             String   @id @default(uuid())
+  professionalId String
+  name           String
+  description    String?
+  durationMin    Int // múltiplo de 5
+  priceCents     Int      @default(0)
+  currency       String   @default("EUR")
+  isPublic       Boolean  @default(true)
+  archivedAt     DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  professional Professional  @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@index([professionalId])
+}
+
+model WorkingHours {
+  id             String   @id @default(uuid())
+  professionalId String
+  weekday        Int // 1 lunes … 7 domingo
+  startMin       Int
+  endMin         Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@unique([professionalId, weekday, startMin])
+}
+
+// Eventos personales. También bloquean huecos.
+model CalendarEvent {
+  id             String   @id @default(uuid())
+  professionalId String
+  title          String
+  startAt        DateTime
+  endAt          DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  professional Professional      @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  slots        AppointmentSlot[]
+
+  @@index([professionalId, startAt])
+}
+
+model Appointment {
+  id             String            @id @default(uuid())
+  professionalId String
+  patientId      String
+  serviceId      String?
+  startAt        DateTime
+  endAt          DateTime
+  status         AppointmentStatus
+  requestedAt    DateTime?
+  expiresAt      DateTime? // solo REQUESTED
+  notes          String?
+  videoUrl       String? // enlace pegado a mano en esta versión
+  reminderSentAt DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  professional Professional      @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  patient      Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  service      Service?          @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  slots        AppointmentSlot[]
+  consultation Consultation?
+
+  @@index([professionalId, startAt])
+  @@index([patientId, startAt])
+  @@index([serviceId])
+  @@index([status, startAt])
+}
+
+// Una fila por cada tramo de 5 minutos ocupado. El índice único impide
+// dos citas solapadas aunque lleguen a la vez. Al cancelar se borran.
+model AppointmentSlot {
+  professionalId String
+  slotAt         DateTime
+  appointmentId  String?
+  eventId        String?
+
+  professional Professional   @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  appointment  Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  event        CalendarEvent? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([professionalId, slotAt])
+  @@index([appointmentId])
+  @@index([eventId])
+}
+
+model Consultation {
+  id            String    @id @default(uuid())
+  patientId     String
+  appointmentId String?   @unique
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([patientId, startedAt])
+}
+
+// ───────────────────────── Pacientes e historia clínica ─────────────────────────
+
+model Patient {
+  id             String    @id @default(uuid())
+  professionalId String
+  userId         String?   @unique // nulo hasta aceptar la invitación
+  name           String
+  searchName     String // minúsculas y sin acentos
+  sex            Sex // el que usan las ecuaciones
+  genderIdentity String?
+  birthDate      String
+  country        String    @default("ES")
+  email          String?
+  phone          String?
+  archivedAt     DateTime?
+
+  canLogDiary      Boolean @default(true)
+  canLogWeight     Boolean @default(true)
+  canMessage       Boolean @default(true)
+  canConfirmVisits Boolean @default(true)
+  canSeeNutrition  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  professional    Professional      @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tokens          AccessToken[]
+  tags            PatientTag[]
+  appointments    Appointment[]
+  consultations   Consultation[]
+  clinicalRecord  ClinicalRecord?
+  observations    Observation[]
+  assessmentForms AssessmentForm[]
+  files           StoredFile[]
+  measurements    Measurement[]
+  goals           Goal[]
+  energyPlans     EnergyPlan[]
+  mealPlans       MealPlan[]
+  publications    PlanPublication[]
+  recommendations Recommendation[]
+  diaryMeals      DiaryMeal[]
+  messages        Message[]
+
+  @@index([professionalId, searchName])
+  @@index([professionalId, archivedAt])
+}
+
+model Tag {
+  id             String   @id @default(uuid())
+  professionalId String
+  name           String
+  createdAt      DateTime @default(now())
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  patients     PatientTag[]
+
+  @@unique([professionalId, name])
+}
+
+model PatientTag {
+  patientId String
+  tagId     String
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([patientId, tagId])
+  @@index([tagId])
+}
+
+model ClinicalRecord {
+  patientId       String       @id
+  visitReason     String?
+  expectations    String?
+  clinicalGoals   String?
+  occupation      String?
+  sleepHabits     String?
+  activityHabits  String?
+  bowelHabits     String?
+  tobaccoAlcohol  String?
+  dietaryHistory  String?
+  dietType        String?
+  foodPreferences String?
+  foodDislikes    String?
+  allergies       String?
+  intolerances    String?
+  conditions      String?
+  medication      String?
+  supplements     String?
+  familyHistory   String?
+  usualIntake     String? // recordatorio alimentario en texto
+  filledBy        RecordAuthor @default(PROFESSIONAL)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+}
+
+model Observation {
+  id         String   @id @default(uuid())
+  patientId  String
+  observedOn String
+  body       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, observedOn])
+}
+
+// Enlace /formulario/{token}. Las respuestas originales se conservan.
+model AssessmentForm {
+  id          String    @id @default(uuid())
+  patientId   String
+  tokenHash   String    @unique
+  fields      Json // preguntas mostradas al enviarlo
+  answers     Json?
+  expiresAt   DateTime
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+}
+
+// Los bytes viven en storage/, fuera de public/. Aquí solo los metadatos.
+model StoredFile {
+  id             String       @id @default(uuid())
+  professionalId String
+  patientId      String?
+  category       FileCategory @default(OTHER)
+  name           String
+  mimeType       String
+  sizeBytes      Int
+  path           String       @unique
+  createdAt      DateTime     @default(now())
+
+  professional Professional  @relation("FileOwner", fields: [professionalId], references: [id], onDelete: Cascade)
+  patient      Patient?      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  logoOf       Professional? @relation("ProfessionalLogo")
+  recipes      Recipe[]
+  diaryMeals   DiaryMeal[]
+  messages     Message[]
+
+  @@index([professionalId])
+  @@index([patientId, category])
+}
+
+// ───────────────────────── Mediciones y cálculo ─────────────────────────
+
+model MeasurementType {
+  code      String           @id // weight, height, waist…
+  name      String
+  group     MeasurementGroup
+  unit      String // unidad canónica en la que se guarda
+  minValue  Float?
+  maxValue  Float?
+  sortOrder Int              @default(0)
+
+  measurements Measurement[]
+  goals        Goal[]
+}
+
+model Measurement {
+  id         String       @id @default(uuid())
+  patientId  String
+  typeCode   String
+  value      Float // en la unidad canónica
+  measuredOn String
+  author     RecordAuthor @default(PROFESSIONAL)
+  equation   String? // si es estimada
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  patient Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  type    MeasurementType @relation(fields: [typeCode], references: [code], onDelete: NoAction)
+
+  @@index([patientId, typeCode, measuredOn])
+  @@index([typeCode])
+}
+
+model Goal {
+  id          String    @id @default(uuid())
+  patientId   String
+  typeCode    String?
+  title       String
+  targetValue Float?
+  dueOn       String?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  patient Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  type    MeasurementType? @relation(fields: [typeCode], references: [code], onDelete: NoAction)
+
+  @@index([patientId])
+  @@index([typeCode])
+}
+
+// Guarda entradas y resultados: el cálculo se puede explicar meses después.
+model EnergyPlan {
+  id              String   @id @default(uuid())
+  patientId       String
+  name            String   @default("General")
+  weightKg        Float
+  heightCm        Float
+  ageYears        Int
+  fatFreeMassKg   Float?
+  targetWeightKg  Float?
+  bmrEquation     String // clave de src/lib/nutrition/equations.ts
+  bmrKcal         Float
+  activityFactor  Float // PAL
+  adjustmentKcal  Float    @default(0) // déficit o superávit
+  targetKcal      Float
+  carbPct         Float
+  proteinPct      Float
+  fatPct          Float
+  fiberG          Float?
+  referenceSource String? // fuente de micronutrientes
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  patient Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  days    MealPlanDay[]
+
+  @@index([patientId])
+}
+
+// ───────────────────────── Alimentos y recetas ─────────────────────────
+
+model Nutrient {
+  code      String        @id // energy_kcal, protein, calcium…
+  name      String
+  group     NutrientGroup
+  unit      String
+  sortOrder Int           @default(0)
+
+  foods      FoodNutrient[]
+  references NutrientReference[]
+}
+
+model NutrientReference {
+  id           String @id @default(uuid())
+  source       String
+  nutrientCode String
+  sex          Sex
+  ageMinYears  Int
+  ageMaxYears  Int
+  amount       Float
+  upperLimit   Float?
+
+  nutrient Nutrient @relation(fields: [nutrientCode], references: [code], onDelete: Cascade)
+
+  @@unique([source, nutrientCode, sex, ageMinYears])
+  @@index([nutrientCode])
+}
+
+model FoodSource {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  version     String
+  license     String
+  attribution String
+  createdAt   DateTime @default(now())
+
+  foods Food[]
+}
+
+model Food {
+  id             String    @id @default(uuid())
+  professionalId String? // nulo = catálogo común
+  sourceId       String?
+  externalId     String?
+  kind           FoodKind  @default(FOOD)
+  name           String
+  searchName     String
+  foodGroup      String?
+  archivedAt     DateTime? // no se borra si está en uso
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  professional    Professional?      @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  source          FoodSource?        @relation(fields: [sourceId], references: [id], onDelete: NoAction)
+  nutrients       FoodNutrient[]
+  measures        FoodMeasure[]
+  ingredients     RecipeIngredient[]
+  equivalentItems EquivalentItem[]
+  options         MealItemOption[]
+  diaryItems      DiaryItem[]
+
+  @@unique([sourceId, externalId])
+  @@index([professionalId, searchName])
+  @@index([searchName])
+}
+
+model FoodNutrient {
+  foodId       String
+  nutrientCode String
+  valuePer100g Float?
+
+  food     Food     @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  nutrient Nutrient @relation(fields: [nutrientCode], references: [code], onDelete: NoAction)
+
+  @@id([foodId, nutrientCode])
+  @@index([nutrientCode, valuePer100g])
+}
+
+model FoodMeasure {
+  id     String @id @default(uuid())
+  foodId String
+  name   String // vaso, rebanada, cucharada
+  grams  Float
+
+  food        Food               @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  ingredients RecipeIngredient[]
+  items       EquivalentItem[]
+  options     MealItemOption[]
+
+  @@unique([foodId, name])
+}
+
+model Recipe {
+  id             String    @id @default(uuid())
+  professionalId String
+  name           String
+  searchName     String
+  description    String?
+  prepMinutes    Int?
+  servings       Float     @default(1)
+  steps          String?
+  tags           Json
+  photoFileId    String?
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  professional Professional       @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  photo        StoredFile?        @relation(fields: [photoFileId], references: [id], onDelete: SetNull)
+  ingredients  RecipeIngredient[]
+  options      MealItemOption[]
+
+  @@index([professionalId, searchName])
+  @@index([photoFileId])
+}
+
+model RecipeIngredient {
+  id        String  @id @default(uuid())
+  recipeId  String
+  foodId    String
+  measureId String?
+  quantity  Float
+  grams     Float
+  sortOrder Int     @default(0)
+
+  recipe  Recipe       @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  food    Food         @relation(fields: [foodId], references: [id], onDelete: NoAction)
+  measure FoodMeasure? @relation(fields: [measureId], references: [id], onDelete: SetNull)
+
+  @@index([recipeId])
+  @@index([foodId])
+  @@index([measureId])
+}
+
+model EquivalentList {
+  id             String             @id @default(uuid())
+  professionalId String
+  name           String
+  kind           EquivalentListKind @default(EQUIVALENTS)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  professional Professional     @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  items        EquivalentItem[]
+  options      MealItemOption[]
+
+  @@index([professionalId])
+}
+
+model EquivalentItem {
+  id        String  @id @default(uuid())
+  listId    String
+  foodId    String
+  measureId String?
+  quantity  Float
+  grams     Float
+  sortOrder Int     @default(0)
+
+  list    EquivalentList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  food    Food           @relation(fields: [foodId], references: [id], onDelete: NoAction)
+  measure FoodMeasure?   @relation(fields: [measureId], references: [id], onDelete: SetNull)
+
+  @@index([listId])
+  @@index([foodId])
+  @@index([measureId])
+}
+
+// ───────────────────────── Plan alimentario ─────────────────────────
+
+// Borrador editable, o plantilla. El paciente nunca lee esta tabla:
+// lee la última PlanPublication vigente.
+model MealPlan {
+  id             String       @id @default(uuid())
+  professionalId String
+  patientId      String? // nulo en plantillas
+  kind           MealPlanKind
+  name           String
+  revision       Int          @default(0) // control de ediciones simultáneas
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  professional Professional      @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  patient      Patient?          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  days         MealPlanDay[]
+  publications PlanPublication[]
+
+  @@index([professionalId, kind])
+  @@index([patientId])
+}
+
+model MealPlanDay {
+  id           String  @id @default(uuid())
+  mealPlanId   String
+  weekdayMask  Int // bits: 1 lunes, 2 martes, 4 miércoles… 127 todos
+  energyPlanId String?
+  sortOrder    Int     @default(0)
+
+  mealPlan   MealPlan    @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
+  energyPlan EnergyPlan? @relation(fields: [energyPlanId], references: [id], onDelete: SetNull)
+  meals      Meal[]
+
+  @@index([mealPlanId])
+  @@index([energyPlanId])
+}
+
+model Meal {
+  id        String  @id @default(uuid())
+  dayId     String
+  name      String
+  timeMin   Int
+  notes     String?
+  sortOrder Int     @default(0)
+
+  day   MealPlanDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  items MealItem[]
+
+  @@index([dayId])
+}
+
+model MealItem {
+  id        String  @id @default(uuid())
+  mealId    String
+  section   String? // entrante, plato, postre…
+  sortOrder Int     @default(0)
+
+  meal    Meal             @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  options MealItemOption[]
+
+  @@index([mealId])
+}
+
+// La opción con sortOrder 0 es la principal y la única que suma en los totales.
+// Exactamente uno de foodId, recipeId o equivalentListId tiene valor.
+model MealItemOption {
+  id               String            @id @default(uuid())
+  itemId           String
+  foodId           String?
+  recipeId         String?
+  equivalentListId String?
+  measureId        String?
+  displayName      String?
+  quantity         Float
+  grams            Float
+  basis            EquivalenceBasis?
+  sortOrder        Int               @default(0)
+
+  item           MealItem        @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  food           Food?           @relation(fields: [foodId], references: [id], onDelete: NoAction)
+  recipe         Recipe?         @relation(fields: [recipeId], references: [id], onDelete: NoAction)
+  equivalentList EquivalentList? @relation(fields: [equivalentListId], references: [id], onDelete: NoAction)
+  measure        FoodMeasure?    @relation(fields: [measureId], references: [id], onDelete: SetNull)
+
+  @@unique([itemId, sortOrder])
+  @@index([foodId])
+  @@index([recipeId])
+  @@index([equivalentListId])
+  @@index([measureId])
+}
+
+// Copia inmutable de lo que ve el paciente, con nutrientes y recetas congelados.
+// Vigente = la de mayor effectiveFrom que no sea futura. Programar un plan
+// es crear una publicación con fecha futura; no hace falta ninguna tarea.
+model PlanPublication {
+  id            String   @id @default(uuid())
+  patientId     String
+  mealPlanId    String?
+  effectiveFrom DateTime
+  snapshot      Json
+  schemaVersion Int      @default(1)
+  createdAt     DateTime @default(now())
+
+  patient    Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  mealPlan   MealPlan?   @relation(fields: [mealPlanId], references: [id], onDelete: SetNull)
+  diaryMeals DiaryMeal[]
+
+  @@unique([patientId, effectiveFrom])
+  @@index([mealPlanId])
+}
+
+model Recommendation {
+  id        String             @id @default(uuid())
+  patientId String
+  kind      RecommendationKind
+  title     String
+  body      String?
+  data      Json? // actividad: MET, minutos, veces; agua: ml
+  sortOrder Int                @default(0)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, kind])
+}
+
+model RecommendationTemplate {
+  id             String             @id @default(uuid())
+  professionalId String
+  kind           RecommendationKind
+  title          String
+  body           String?
+  data           Json?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@index([professionalId, kind])
+}
+
+// ───────────────────────── Diario y mensajes ─────────────────────────
+
+model DiaryMeal {
+  id            String      @id @default(uuid())
+  patientId     String
+  publicationId String? // plan vigente ese día
+  plannedMealId String? // id de la comida dentro del snapshot
+  eatenOn       String
+  timeMin       Int
+  name          String
+  status        DiaryStatus
+  comment       String?
+  photoFileId   String?
+  likedAt       DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  patient     Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  publication PlanPublication? @relation(fields: [publicationId], references: [id], onDelete: SetNull)
+  photo       StoredFile?      @relation(fields: [photoFileId], references: [id], onDelete: SetNull)
+  items       DiaryItem[]
+
+  @@unique([patientId, eatenOn, plannedMealId])
+  @@index([publicationId])
+  @@index([photoFileId])
+}
+
+model DiaryItem {
+  id          String      @id @default(uuid())
+  diaryMealId String
+  foodId      String?
+  name        String
+  grams       Float
+  change      DiaryChange @default(SAME)
+  nutrients   Json // valores congelados para esos gramos
+  sortOrder   Int         @default(0)
+
+  diaryMeal DiaryMeal @relation(fields: [diaryMealId], references: [id], onDelete: Cascade)
+  food      Food?     @relation(fields: [foodId], references: [id], onDelete: SetNull)
+
+  @@index([diaryMealId])
+  @@index([foodId])
+}
+
+// Un solo hilo por paciente. senderUserId nulo = aviso automático.
+model Message {
+  id           String    @id @default(uuid())
+  patientId    String
+  senderUserId String?
+  body         String
+  fileId       String?
+  readAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  patient Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  sender  User?       @relation(fields: [senderUserId], references: [id], onDelete: SetNull)
+  file    StoredFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+
+  @@index([patientId, createdAt])
+  @@index([senderUserId])
+  @@index([fileId])
+}
+
+// ───────────────────────── Sistema ─────────────────────────
+
+// Bandeja local: nada sale a internet. Se lee en /dev/correo.
+model EmailOutbox {
+  id        String    @id @default(uuid())
+  dedupeKey String    @unique // evita enviar dos veces el mismo aviso
+  toEmail   String
+  subject   String
+  body      String
+  sentAt    DateTime? // reservado para un proveedor real
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+}
+
+// Sin claves foráneas ni datos personales: sobrevive al borrado de un paciente.
+model AuditLog {
+  id             String   @id @default(uuid())
+  professionalId String?
+  actorUserId    String?
+  action         String
+  entity         String
+  entityId       String
+  createdAt      DateTime @default(now())
+
+  @@index([professionalId, createdAt])
+  @@index([entity, entityId])
+}

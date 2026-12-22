@@ -1,0 +1,6 @@
+# Capturas del producto de referencia: solo consulta local, no se distribuyen.
+replica/screens/
+
+# Temporales
+*.log
+__pycache__/
