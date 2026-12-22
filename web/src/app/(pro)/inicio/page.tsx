@@ -6,7 +6,7 @@ import { homeSummary } from "@/server/home";
 import { inbox } from "@/server/messages";
 import { requireProfessional } from "@/server/session";
 
-export const metadata = { title: "Inicio · Nutri" };
+export const metadata = { title: "Inicio · Racio" };
 
 const MEAL = { AS_PLANNED: "según el plan", SKIPPED: "omitida", EDITED: "con cambios", PHOTO_ONLY: "solo foto" };
 const link = "block py-2 hover:text-accent";

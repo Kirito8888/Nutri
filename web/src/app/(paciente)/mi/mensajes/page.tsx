@@ -6,7 +6,7 @@ import { thread } from "@/server/messages";
 import { requirePatient } from "@/server/session";
 import { readFromPro, sendToPro } from "../../actions";
 
-export const metadata = { title: "Mensajes · Nutri" };
+export const metadata = { title: "Mensajes · Racio" };
 
 export default async function MyMessagesPage() {
   const patient = await requirePatient();

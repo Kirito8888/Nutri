@@ -5,7 +5,7 @@ import { Alert, Card } from "@/components/ui/surface";
 import { findReset } from "@/server/accounts";
 import { chooseNewPassword } from "../../actions";
 
-export const metadata = { title: "Nueva contraseña · Nutri", referrer: "no-referrer" };
+export const metadata = { title: "Nueva contraseña · Racio", referrer: "no-referrer" };
 
 export default async function ResetPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

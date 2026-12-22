@@ -5,7 +5,7 @@ import { Alert, Card } from "@/components/ui/surface";
 import { findInvite } from "@/server/accounts";
 import { join } from "../../actions";
 
-export const metadata = { title: "Tu acceso · Nutri" };
+export const metadata = { title: "Tu acceso · Racio" };
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

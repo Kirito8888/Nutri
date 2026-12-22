@@ -8,7 +8,7 @@ import { sum } from "@/lib/nutrition/nutrients";
 import { eatenTotals, loggable, mealsOn, monthDays, plannedMeals, streak } from "@/server/diary";
 import { requirePatient } from "@/server/session";
 
-export const metadata = { title: "Diario · Nutri" };
+export const metadata = { title: "Diario · Racio" };
 
 const STATUS = { AS_PLANNED: "Según el plan", SKIPPED: "Omitida", EDITED: "Con cambios", PHOTO_ONLY: "Solo foto" };
 const shift = (month: string, by: number) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + by, 1)).toISOString().slice(0, 7);

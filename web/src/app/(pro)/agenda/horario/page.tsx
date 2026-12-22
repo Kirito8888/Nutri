@@ -9,7 +9,7 @@ import { listHours, listServices } from "@/server/agenda";
 import { requireProfessional } from "@/server/session";
 import { dropHours, dropService, newHours, newService, saveBookingSettings } from "../../agenda-actions";
 
-export const metadata = { title: "Horario y reservas · Nutri" };
+export const metadata = { title: "Horario y reservas · Racio" };
 
 const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });

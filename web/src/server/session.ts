@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { db } from "./db";
 import { hashToken, newToken } from "./password";
 
-const COOKIE = "nutri_session";
+const COOKIE = "racio_session";
 const DAYS = 14;
 
 export async function createSession(userId: string) {

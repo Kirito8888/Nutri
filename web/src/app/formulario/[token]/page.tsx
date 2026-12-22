@@ -2,7 +2,7 @@ import { Alert } from "@/components/ui/surface";
 import { findForm } from "@/server/clinical";
 import { AssessmentFields } from "./form";
 
-export const metadata = { title: "Antes de tu consulta · Nutri", robots: { index: false } };
+export const metadata = { title: "Antes de tu consulta · Racio", robots: { index: false } };
 
 export default async function AssessmentPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

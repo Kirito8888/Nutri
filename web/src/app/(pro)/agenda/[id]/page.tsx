@@ -10,7 +10,7 @@ import { requireProfessional } from "@/server/session";
 import { cancelVisit, changeStatus, openConsultation, saveAppointment } from "../../agenda-actions";
 import { VisitFields } from "../fields";
 
-export const metadata = { title: "Cita · Nutri" };
+export const metadata = { title: "Cita · Racio" };
 
 export default async function VisitPage({ params }: { params: Promise<{ id: string }> }) {
   const pro = await requireProfessional();

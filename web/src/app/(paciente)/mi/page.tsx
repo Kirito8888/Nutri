@@ -12,7 +12,7 @@ import { currentPublication } from "@/server/plans";
 import { requirePatient } from "@/server/session";
 import { answerVisit, markMeal, unmarkMeal } from "../actions";
 
-export const metadata = { title: "Hoy · Nutri" };
+export const metadata = { title: "Hoy · Racio" };
 
 export default async function TodayPage() {
   const patient = await requirePatient();

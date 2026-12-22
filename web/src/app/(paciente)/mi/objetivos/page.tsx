@@ -8,7 +8,7 @@ import { myProgress } from "@/server/progress";
 import { requirePatient } from "@/server/session";
 import { toggleGoal } from "../../actions";
 
-export const metadata = { title: "Objetivos · Nutri" };
+export const metadata = { title: "Objetivos · Racio" };
 
 export default async function GoalsPage() {
   const patient = await requirePatient();

@@ -8,7 +8,7 @@ import { listArchived, listPatients } from "@/server/patients";
 import { requireProfessional } from "@/server/session";
 import { addPatient } from "../actions";
 
-export const metadata = { title: "Pacientes · Nutri" };
+export const metadata = { title: "Pacientes · Racio" };
 
 export default async function PatientsPage({ searchParams }: { searchParams: Promise<{ q?: string; archivados?: string }> }) {
   const pro = await requireProfessional();

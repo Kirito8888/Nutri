@@ -160,3 +160,7 @@ profesional, abrir el CSV en Excel, teclado y lector de pantalla.
 ## 2026-12-22 · Auditoría
 
 Recorrido en `test-plan.md`; 7 fallos corregidos, en `bugs.md`.
+
+## 2026-12-23 · Marca
+
+La app pasa a llamarse Racio (`brand.md`). Barrido de la app original: limpio.

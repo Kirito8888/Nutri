@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/field";
 import { Card } from "@/components/ui/surface";
 import { login } from "../actions";
 
-export const metadata = { title: "Entrar · Nutri" };
+export const metadata = { title: "Entrar · Racio" };
 
 export default function LoginPage() {
   return (

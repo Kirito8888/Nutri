@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/field";
 import { Card } from "@/components/ui/surface";
 import { register } from "../actions";
 
-export const metadata = { title: "Crear cuenta · Nutri" };
+export const metadata = { title: "Crear cuenta · Racio" };
 
 export default function RegisterPage() {
   return (

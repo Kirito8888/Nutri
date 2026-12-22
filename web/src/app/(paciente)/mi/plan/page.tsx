@@ -9,7 +9,7 @@ import { WEEKDAYS } from "@/lib/week";
 import { currentPublication } from "@/server/plans";
 import { requirePatient } from "@/server/session";
 
-export const metadata = { title: "Mi plan · Nutri" };
+export const metadata = { title: "Mi plan · Racio" };
 
 export default async function MyPlanPage({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
   const patient = await requirePatient();

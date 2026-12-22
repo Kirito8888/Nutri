@@ -34,11 +34,11 @@ beforeAll(async () => {
     const user = await registerProfessional({ name: email, email, password: randomUUID() });
     return { userId: user.id, id: (await db.professional.findUniqueOrThrow({ where: { userId: user.id } })).id };
   };
-  const mine = await id("diario@nutri.test");
+  const mine = await id("diario@racio.test");
   me = mine.id;
-  other = (await id("diario2@nutri.test")).id;
+  other = (await id("diario2@racio.test")).id;
   const row = await createPatient(me, { name: "Olga Ejemplo", sex: "FEMALE", birthDate: "1993-04-04", country: "ES" });
-  const account = await db.user.create({ data: { email: "olga@nutri.test", passwordHash: "x:00", role: "PATIENT" } });
+  const account = await db.user.create({ data: { email: "olga@racio.test", passwordHash: "x:00", role: "PATIENT" } });
   await db.patient.update({ where: { id: row.id }, data: { userId: account.id } });
   patient = { id: row.id, userId: account.id, canLogDiary: true, canLogWeight: true };
   pro = { role: "professional", professionalId: me, userId: mine.userId, patientId: row.id };
@@ -173,11 +173,11 @@ describe("mensajes", () => {
 describe("contraseña", () => {
   it("exige la actual y cambia", async () => {
     const old = randomUUID(), next = randomUUID();
-    const user = await registerProfessional({ name: "p", email: "clave@nutri.test", password: old });
+    const user = await registerProfessional({ name: "p", email: "clave@racio.test", password: old });
     await expect(changePassword(user.id, randomUUID(), next)).rejects.toThrow(UserError);
     await expect(changePassword(user.id, old, "corta")).rejects.toThrow(UserError);
     await changePassword(user.id, old, next);
-    await expect(checkCredentials("clave@nutri.test", old)).rejects.toThrow(UserError);
-    expect((await checkCredentials("clave@nutri.test", next)).id).toBe(user.id);
+    await expect(checkCredentials("clave@racio.test", old)).rejects.toThrow(UserError);
+    expect((await checkCredentials("clave@racio.test", next)).id).toBe(user.id);
   });
 });

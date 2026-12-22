@@ -30,8 +30,8 @@ beforeAll(async () => {
     const user = await registerProfessional({ name: email, email, password: randomUUID() });
     return (await db.professional.findUniqueOrThrow({ where: { userId: user.id } })).id;
   };
-  me = await id("e@nutri.test");
-  other = await id("f@nutri.test");
+  me = await id("e@racio.test");
+  other = await id("f@racio.test");
   patientId = (await createPatient(me, { name: "Nora Ejemplo", sex: "FEMALE", birthDate: "1991-03-03", country: "España" })).id;
   rice = (await createFood(me, { name: "Arroz de prueba", supplement: false, per100g: macros(130, 3, 28, 0.3), measureName: "taza", measureGrams: 150 })).id;
   pasta = (await createFood(me, { name: "Pasta de prueba", supplement: false, per100g: macros(160, 6, 31, 1) })).id;

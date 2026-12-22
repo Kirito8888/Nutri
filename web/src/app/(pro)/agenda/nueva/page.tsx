@@ -11,7 +11,7 @@ import { requireProfessional } from "@/server/session";
 import { newAppointment, newEvent } from "../../agenda-actions";
 import { VisitFields } from "../fields";
 
-export const metadata = { title: "Nueva cita · Nutri" };
+export const metadata = { title: "Nueva cita · Racio" };
 
 export default async function NewVisitPage({ searchParams }: { searchParams: Promise<{ paciente?: string; q?: string; dia?: string }> }) {
   const pro = await requireProfessional();

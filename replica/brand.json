@@ -1,0 +1,5 @@
+{
+  "avoid": ["Nutrium"],
+  "domains": ["nutrium.com", "nutrium.io"],
+  "colors": ["#5fc9bf", "#8ec3ff"]
+}

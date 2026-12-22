@@ -8,7 +8,7 @@ import { requireProfessional } from "@/server/session";
 import { listTipTemplates } from "@/server/tips";
 import { deleteTemplate, dropTipTemplate, newTemplate } from "../plan-actions";
 
-export const metadata = { title: "Plantillas · Nutri" };
+export const metadata = { title: "Plantillas · Racio" };
 
 export default async function TemplatesPage() {
   const pro = await requireProfessional();

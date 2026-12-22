@@ -7,7 +7,7 @@ import { requireProfessional } from "@/server/session";
 import { FORM_QUESTIONS, TIMEZONES } from "@/server/settings";
 import { editFormQuestions, editPassword, editProfile } from "../manage-actions";
 
-export const metadata = { title: "Ajustes · Nutri" };
+export const metadata = { title: "Ajustes · Racio" };
 
 export default async function SettingsPage() {
   const pro = await requireProfessional();

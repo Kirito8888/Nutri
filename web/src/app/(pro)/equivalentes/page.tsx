@@ -7,7 +7,7 @@ import { listEquivalentLists } from "@/server/lists";
 import { requireProfessional } from "@/server/session";
 import { dropList, dropListItem, newList, newListItem } from "../plan-actions";
 
-export const metadata = { title: "Equivalentes · Nutri" };
+export const metadata = { title: "Equivalentes · Racio" };
 
 export default async function ListsPage() {
   const pro = await requireProfessional();

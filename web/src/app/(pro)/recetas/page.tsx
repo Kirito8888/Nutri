@@ -8,7 +8,7 @@ import { listRecipes, recipeServing } from "@/server/recipes";
 import { requireProfessional } from "@/server/session";
 import { writeRecipe } from "../plan-actions";
 
-export const metadata = { title: "Recetas · Nutri" };
+export const metadata = { title: "Recetas · Racio" };
 
 export default async function RecipesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const pro = await requireProfessional();

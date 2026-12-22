@@ -8,7 +8,7 @@ import { calendar, pendingRequests, STATUS_LABEL } from "@/server/agenda";
 import { requireProfessional } from "@/server/session";
 import { dropEvent } from "../agenda-actions";
 
-export const metadata = { title: "Agenda · Nutri" };
+export const metadata = { title: "Agenda · Racio" };
 
 const VIEWS = { dia: "Día", semana: "Semana", mes: "Mes" } as const;
 const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];

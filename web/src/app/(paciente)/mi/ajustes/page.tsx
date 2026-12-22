@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { requirePatient } from "@/server/session";
 import { newPassword } from "../../actions";
 
-export const metadata = { title: "Ajustes · Nutri" };
+export const metadata = { title: "Ajustes · Racio" };
 
 export default async function MySettingsPage() {
   const patient = await requirePatient();

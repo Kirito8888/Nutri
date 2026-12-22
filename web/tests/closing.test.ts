@@ -21,8 +21,8 @@ beforeAll(async () => {
     const user = await registerProfessional({ name: email, email, password: randomUUID() });
     return (await db.professional.findUniqueOrThrow({ where: { userId: user.id } })).id;
   };
-  me = await pro("cierre@nutri.test");
-  other = await pro("cierre2@nutri.test");
+  me = await pro("cierre@racio.test");
+  other = await pro("cierre2@racio.test");
 });
 afterAll(() => db.$disconnect());
 
@@ -40,24 +40,24 @@ const resetLink = async (email: string) => {
 
 describe("recuperar contraseña", () => {
   it("el enlace sirve una vez, cierra sesiones y no delata cuentas", async () => {
-    const { user } = await withAccount("olvido@nutri.test");
-    await requestReset("nadie@nutri.test", "http://x");
-    expect(await resetLink("nadie@nutri.test")).toBeNull();
-    await requestReset(" Olvido@nutri.test ", "http://x");
-    const token = (await resetLink("olvido@nutri.test"))!;
+    const { user } = await withAccount("olvido@racio.test");
+    await requestReset("nadie@racio.test", "http://x");
+    expect(await resetLink("nadie@racio.test")).toBeNull();
+    await requestReset(" Olvido@racio.test ", "http://x");
+    const token = (await resetLink("olvido@racio.test"))!;
     const next = randomUUID();
     await expect(resetPassword(token, "corta")).rejects.toThrow(UserError);
     await resetPassword(token, next);
-    expect((await checkCredentials("olvido@nutri.test", next)).id).toBe(user.id);
+    expect((await checkCredentials("olvido@racio.test", next)).id).toBe(user.id);
     expect(await db.session.count({ where: { userId: user.id } })).toBe(0);
     await expect(resetPassword(token, randomUUID())).rejects.toThrow(UserError);
   });
 
   it("caduca y limita las peticiones por correo", async () => {
-    await withAccount("limite@nutri.test");
-    for (let i = 0; i < 5; i++) await requestReset("limite@nutri.test", "http://x");
-    expect(await db.emailOutbox.count({ where: { toEmail: "limite@nutri.test" } })).toBe(3);
-    const token = (await resetLink("limite@nutri.test"))!;
+    await withAccount("limite@racio.test");
+    for (let i = 0; i < 5; i++) await requestReset("limite@racio.test", "http://x");
+    expect(await db.emailOutbox.count({ where: { toEmail: "limite@racio.test" } })).toBe(3);
+    const token = (await resetLink("limite@racio.test"))!;
     await db.accessToken.updateMany({ where: { kind: "PASSWORD_RESET" }, data: { expiresAt: new Date(0) } });
     await expect(resetPassword(token, randomUUID())).rejects.toThrow(UserError);
   });
@@ -75,36 +75,36 @@ describe("fichas", () => {
   });
 
   it("cambiar el correo cambia también el de entrada", async () => {
-    const { patient, user } = await withAccount("antes@nutri.test");
-    await expect(updatePatient(me, patient.id, { ...data, email: "cierre2@nutri.test" })).rejects.toThrow(UserError);
-    await updatePatient(me, patient.id, { ...data, email: "Despues@nutri.test" });
-    expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).email).toBe("despues@nutri.test");
+    const { patient, user } = await withAccount("antes@racio.test");
+    await expect(updatePatient(me, patient.id, { ...data, email: "cierre2@racio.test" })).rejects.toThrow(UserError);
+    await updatePatient(me, patient.id, { ...data, email: "Despues@racio.test" });
+    expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).email).toBe("despues@racio.test");
   });
 
   it("archivar quita el acceso y la saca de la lista; restaurar la devuelve", async () => {
-    const { patient, user } = await withAccount("archivo@nutri.test");
+    const { patient, user } = await withAccount("archivo@racio.test");
     await archivePatient(me, patient.id);
     expect((await listPatients(me)).map((p) => p.id)).not.toContain(patient.id);
     expect((await listArchived(me)).map((p) => p.id)).toContain(patient.id);
     expect(await db.session.count({ where: { userId: user.id } })).toBe(0);
-    await requestReset("archivo@nutri.test", "http://x");
-    expect(await resetLink("archivo@nutri.test")).toBeNull();
+    await requestReset("archivo@racio.test", "http://x");
+    expect(await resetLink("archivo@racio.test")).toBeNull();
     await restorePatient(me, patient.id);
     expect((await listPatients(me)).map((p) => p.id)).toContain(patient.id);
   });
 
   it("borrar exige el nombre y no deja cuenta, filas ni archivos", async () => {
-    const { patient, user } = await withAccount("borrar@nutri.test");
+    const { patient, user } = await withAccount("borrar@racio.test");
     const file = await saveFile(me, patient.id, "REPORT", "a.pdf", pdf);
     const path = join(process.env.STORAGE_DIR!, file.path);
     await db.message.create({ data: { patientId: patient.id, senderUserId: user.id, body: "hola" } });
     await db.goal.create({ data: { patientId: patient.id, title: "x" } });
-    await requestReset("borrar@nutri.test", "http://x");
+    await requestReset("borrar@racio.test", "http://x");
     await expect(deletePatient(me, patient.id, "otro nombre")).rejects.toThrow(UserError);
     await deletePatient(me, patient.id, "cierre ejemplo");
     expect(existsSync(path)).toBe(false);
     expect(await db.user.findUnique({ where: { id: user.id } })).toBeNull();
-    for (const count of [db.patient.count({ where: { id: patient.id } }), db.message.count({ where: { patientId: patient.id } }), db.storedFile.count({ where: { patientId: patient.id } }), db.emailOutbox.count({ where: { toEmail: "borrar@nutri.test" } })]) {
+    for (const count of [db.patient.count({ where: { id: patient.id } }), db.message.count({ where: { patientId: patient.id } }), db.storedFile.count({ where: { patientId: patient.id } }), db.emailOutbox.count({ where: { toEmail: "borrar@racio.test" } })]) {
       expect(await count).toBe(0);
     }
     expect(await db.auditLog.count({ where: { entityId: patient.id, action: "delete" } })).toBe(1);
@@ -131,20 +131,20 @@ describe("exportar y ajustes", () => {
 describe("auditoría", () => {
   it("frena los intentos de entrada repetidos y se olvida al acertar", async () => {
     const password = randomUUID();
-    await registerProfessional({ name: "f", email: "fuerza@nutri.test", password });
-    for (let i = 0; i < 9; i++) await expect(checkCredentials("fuerza@nutri.test", "no")).rejects.toThrow("incorrectos");
-    await checkCredentials("fuerza@nutri.test", password);
-    for (let i = 0; i < 10; i++) await expect(checkCredentials("fuerza@nutri.test", "no")).rejects.toThrow("incorrectos");
-    await expect(checkCredentials("fuerza@nutri.test", password)).rejects.toThrow("Demasiados");
+    await registerProfessional({ name: "f", email: "fuerza@racio.test", password });
+    for (let i = 0; i < 9; i++) await expect(checkCredentials("fuerza@racio.test", "no")).rejects.toThrow("incorrectos");
+    await checkCredentials("fuerza@racio.test", password);
+    for (let i = 0; i < 10; i++) await expect(checkCredentials("fuerza@racio.test", "no")).rejects.toThrow("incorrectos");
+    await expect(checkCredentials("fuerza@racio.test", password)).rejects.toThrow("Demasiados");
   });
 
   it("dice a un paciente archivado que su acceso está desactivado", async () => {
     const password = randomUUID();
-    const patient = await createPatient(me, { ...data, email: "baja@nutri.test" });
-    const user = await db.user.create({ data: { email: "baja@nutri.test", passwordHash: await hashPassword(password), role: "PATIENT" } });
+    const patient = await createPatient(me, { ...data, email: "baja@racio.test" });
+    const user = await db.user.create({ data: { email: "baja@racio.test", passwordHash: await hashPassword(password), role: "PATIENT" } });
     await db.patient.update({ where: { id: patient.id }, data: { userId: user.id } });
     await archivePatient(me, patient.id);
-    await expect(checkCredentials("baja@nutri.test", password)).rejects.toThrow("desactivado");
+    await expect(checkCredentials("baja@racio.test", password)).rejects.toThrow("desactivado");
   });
 
   it("no acepta fechas que no existen", () => {

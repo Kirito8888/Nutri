@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/field";
 import { Card } from "@/components/ui/surface";
 import { askReset } from "../actions";
 
-export const metadata = { title: "Recuperar contraseña · Nutri" };
+export const metadata = { title: "Recuperar contraseña · Racio" };
 
 export default function RecoverPage() {
   return (

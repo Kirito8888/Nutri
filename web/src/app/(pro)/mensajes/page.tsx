@@ -4,7 +4,7 @@ import { formatWhen } from "@/lib/dates";
 import { inbox } from "@/server/messages";
 import { requireProfessional } from "@/server/session";
 
-export const metadata = { title: "Mensajes · Nutri" };
+export const metadata = { title: "Mensajes · Racio" };
 
 export default async function InboxPage() {
   const pro = await requireProfessional();

@@ -13,7 +13,7 @@ import { loggable, mealsOn, plannedMeals } from "@/server/diary";
 import { requirePatient } from "@/server/session";
 import { addEatenFood, removeDiaryMeal, saveDiaryMeal } from "../../../actions";
 
-export const metadata = { title: "Apuntar comida · Nutri" };
+export const metadata = { title: "Apuntar comida · Racio" };
 
 export default async function DiaryMealPage({ params, searchParams }: { params: Promise<{ comida: string }>; searchParams: Promise<{ dia?: string }> }) {
   const patient = await requirePatient();

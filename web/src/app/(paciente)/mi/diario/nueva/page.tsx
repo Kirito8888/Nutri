@@ -10,7 +10,7 @@ import { loggable } from "@/server/diary";
 import { requirePatient } from "@/server/session";
 import { saveDiaryMeal } from "../../../actions";
 
-export const metadata = { title: "Comida fuera del plan · Nutri" };
+export const metadata = { title: "Comida fuera del plan · Racio" };
 
 export default async function ExtraMealPage({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
   const patient = await requirePatient();

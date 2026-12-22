@@ -27,11 +27,11 @@ beforeAll(async () => {
     const user = await registerProfessional({ name: email, email, password: randomUUID() });
     return db.professional.findUniqueOrThrow({ where: { userId: user.id } });
   };
-  const mine = await id("agenda@nutri.test");
+  const mine = await id("agenda@racio.test");
   me = mine.id;
   slug = mine.slug;
-  other = (await id("agenda2@nutri.test")).id;
-  patientId = (await createPatient(me, { name: "Iris Ejemplo", sex: "FEMALE", birthDate: "1990-01-01", country: "ES", email: "iris@nutri.test" })).id;
+  other = (await id("agenda2@racio.test")).id;
+  patientId = (await createPatient(me, { name: "Iris Ejemplo", sex: "FEMALE", birthDate: "1990-01-01", country: "ES", email: "iris@racio.test" })).id;
   await addHours(me, [1, 2, 3, 4, 5, 6, 7], 9 * 60, 11 * 60);
   serviceId = (await saveService(me, { name: "Primera visita", durationMin: 30, priceCents: 4000, isPublic: true })).id;
   await saveBooking(me, true, 48);
@@ -108,11 +108,11 @@ describe("reserva pública", () => {
     const free = await slots();
     expect(free.map((s) => s.min)).toEqual([540, 570, 600, 630]);
     const before = await db.patient.count({ where: { professionalId: me } });
-    const first = await requestBooking(slug, booking(free[0]!.startAt, "Berta@nutri.test"));
+    const first = await requestBooking(slug, booking(free[0]!.startAt, "Berta@racio.test"));
     expect(await slots()).toHaveLength(3);
-    await expect(requestBooking(slug, booking(free[0]!.startAt, "otra@nutri.test"))).rejects.toThrow(UserError);
+    await expect(requestBooking(slug, booking(free[0]!.startAt, "otra@racio.test"))).rejects.toThrow(UserError);
     // Con un correo ya conocido no se crea otra ficha ni se cambia la que hay.
-    const known = await requestBooking(slug, { ...booking(free[1]!.startAt, "iris@nutri.test"), name: "Otro nombre" });
+    const known = await requestBooking(slug, { ...booking(free[1]!.startAt, "iris@racio.test"), name: "Otro nombre" });
     expect(known.patientId).toBe(patientId);
     expect((await db.patient.findUniqueOrThrow({ where: { id: patientId } })).name).toBe("Iris Ejemplo");
     expect(await db.patient.count({ where: { professionalId: me } })).toBe(before + 1);
@@ -127,7 +127,7 @@ describe("reserva pública", () => {
 
   it("las solicitudes caducan y liberan el hueco", async () => {
     const free = await slots();
-    const row = await requestBooking(slug, booking(free[0]!.startAt, "caduca@nutri.test"));
+    const row = await requestBooking(slug, booking(free[0]!.startAt, "caduca@racio.test"));
     const later = new Date(Date.now() + 49 * 36e5);
     expect(await expireRequests(later)).toBe(1);
     expect((await getAppointment(me, row.id)).status).toBe("EXPIRED");
@@ -138,10 +138,10 @@ describe("reserva pública", () => {
   it("limita las solicitudes pendientes por correo y no existe si está desactivada", async () => {
     const free = await slots();
     const rows = [
-      await requestBooking(slug, booking(free[0]!.startAt, "insiste@nutri.test")),
-      await requestBooking(slug, booking(free[1]!.startAt, "insiste@nutri.test")),
+      await requestBooking(slug, booking(free[0]!.startAt, "insiste@racio.test")),
+      await requestBooking(slug, booking(free[1]!.startAt, "insiste@racio.test")),
     ];
-    await expect(requestBooking(slug, booking(free[2]!.startAt, "insiste@nutri.test"))).rejects.toThrow(UserError);
+    await expect(requestBooking(slug, booking(free[2]!.startAt, "insiste@racio.test"))).rejects.toThrow(UserError);
     for (const r of rows) await resolveRequest(me, r.id, false);
     await saveBooking(me, false, 48);
     await expect(freeSlots(slug, serviceId)).rejects.toThrow(NotFound);

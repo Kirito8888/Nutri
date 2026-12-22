@@ -22,9 +22,9 @@ beforeAll(async () => {
     const user = await registerProfessional({ name: email, email, password: randomUUID() });
     return (await db.professional.findUniqueOrThrow({ where: { userId: user.id } })).id;
   };
-  proA = await id("a@nutri.test");
-  proB = await id("b@nutri.test");
-  patientId = (await createPatient(proA, { name: "Lucía Ejemplo", sex: "FEMALE", birthDate: "1996-01-10", country: "España", email: "lucia@nutri.test" })).id;
+  proA = await id("a@racio.test");
+  proB = await id("b@racio.test");
+  patientId = (await createPatient(proA, { name: "Lucía Ejemplo", sex: "FEMALE", birthDate: "1996-01-10", country: "España", email: "lucia@racio.test" })).id;
   foodA = (await db.food.create({ data: { professionalId: proA, name: "Avena", searchName: "avena", nutrients: { create: [{ nutrientCode: "energy_kcal", valuePer100g: 375 }] } } })).id;
 });
 afterAll(() => db.$disconnect());

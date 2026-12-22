@@ -23,8 +23,8 @@ beforeAll(async () => {
     const user = await registerProfessional({ name: email, email, password: randomUUID() });
     return (await db.professional.findUniqueOrThrow({ where: { userId: user.id } })).id;
   };
-  mine = await id("c@nutri.test");
-  other = await id("d@nutri.test");
+  mine = await id("c@racio.test");
+  other = await id("d@racio.test");
   patientId = (await createPatient(mine, { name: "Marta Ejemplo", sex: "FEMALE", birthDate: "1990-05-05", country: "España" })).id;
 });
 afterAll(async () => {

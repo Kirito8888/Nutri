@@ -10,7 +10,7 @@ import { myProgress } from "@/server/progress";
 import { requirePatient } from "@/server/session";
 import { removeWeight, saveWeight } from "../../actions";
 
-export const metadata = { title: "Progreso · Nutri" };
+export const metadata = { title: "Progreso · Racio" };
 
 export default async function ProgressPage() {
   const patient = await requirePatient();

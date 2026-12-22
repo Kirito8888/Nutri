@@ -8,7 +8,7 @@ import { listFoods, type FoodSort } from "@/server/foods";
 import { requireProfessional } from "@/server/session";
 import { newFood, newMeasure, removeFood } from "../plan-actions";
 
-export const metadata = { title: "Alimentos · Nutri" };
+export const metadata = { title: "Alimentos · Racio" };
 
 const SORTS: Record<FoodSort, string> = { name: "Nombre", energy_kcal: "Energía", protein: "Proteína", carbohydrate: "Hidratos", fat: "Grasas", fiber: "Fibra" };
 const show = (v: number | null, unit = "g") => (v === null ? "sin dato" : `${unit === "g" ? num.format(v) : kcal.format(v)} ${unit}`);

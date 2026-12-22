@@ -49,12 +49,12 @@ async function main() {
       data: { name, searchName: normalize(name), nutrients: { create: CODES.map((nutrientCode, i) => ({ nutrientCode, valuePer100g: values[i] ?? null })) } },
     });
   }
-  if (!(await db.user.findUnique({ where: { email: "demo@nutri.test" } }))) {
+  if (!(await db.user.findUnique({ where: { email: "demo@racio.test" } }))) {
     const password = process.env.SEED_PASSWORD || randomBytes(12).toString("base64url");
-    await registerProfessional({ name: "Consulta de ejemplo", email: "demo@nutri.test", password });
-    if (!process.env.SEED_PASSWORD) console.log(`Contraseña de demo@nutri.test (solo se muestra ahora): ${password}`);
+    await registerProfessional({ name: "Consulta de ejemplo", email: "demo@racio.test", password });
+    if (!process.env.SEED_PASSWORD) console.log(`Contraseña de demo@racio.test (solo se muestra ahora): ${password}`);
   }
-  console.log(`Alimentos: ${await db.food.count()}. Cuenta de ejemplo: demo@nutri.test.`);
+  console.log(`Alimentos: ${await db.food.count()}. Cuenta de ejemplo: demo@racio.test.`);
 }
 
 main().finally(() => db.$disconnect());

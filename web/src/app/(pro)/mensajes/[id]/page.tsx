@@ -8,7 +8,7 @@ import { thread } from "@/server/messages";
 import { requireProfessional } from "@/server/session";
 import { readFromPatient, sendToPatient } from "../../follow-actions";
 
-export const metadata = { title: "Conversación · Nutri" };
+export const metadata = { title: "Conversación · Racio" };
 
 export default async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
   const pro = await requireProfessional();
