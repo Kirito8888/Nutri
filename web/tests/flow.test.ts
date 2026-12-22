@@ -14,10 +14,10 @@ let proA = "", proB = "", patientId = "", foodA = "", mealId = "", itemId = "";
 
 beforeAll(async () => {
   for (const [code, unit] of [["energy_kcal", "kcal"], ["protein", "g"], ["carbohydrate", "g"], ["fat", "g"], ["fiber", "g"]] as const) {
-    await db.nutrient.create({ data: { code, name: code, group: "MACRO", unit } });
+    await db.nutrient.upsert({ where: { code }, update: {}, create: { code, name: code, group: "MACRO", unit } });
   }
-  await db.measurementType.create({ data: { code: "weight", name: "Peso", unit: "kg", group: "BASIC", minValue: 20, maxValue: 350 } });
-  await db.measurementType.create({ data: { code: "height", name: "Altura", unit: "cm", group: "BASIC", minValue: 40, maxValue: 250 } });
+  await db.measurementType.upsert({ where: { code: "weight" }, update: {}, create: { code: "weight", name: "Peso", unit: "kg", group: "BASIC", minValue: 20, maxValue: 350 } });
+  await db.measurementType.upsert({ where: { code: "height" }, update: {}, create: { code: "height", name: "Altura", unit: "cm", group: "BASIC", minValue: 40, maxValue: 250 } });
   const id = async (email: string) => {
     const user = await registerProfessional({ name: email, email, password: randomUUID() });
     return (await db.professional.findUniqueOrThrow({ where: { userId: user.id } })).id;
