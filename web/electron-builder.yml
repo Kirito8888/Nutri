@@ -1,0 +1,23 @@
+appId: com.racio.app
+productName: Racio
+electronVersion: 45.8.2
+npmRebuild: false
+directories:
+  app: desktop-build/shell
+  output: release
+  buildResources: desktop
+afterPack: desktop/after-pack.cjs
+win:
+  target: nsis
+  icon: desktop/icon.ico
+nsis:
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Racio
+  deleteAppDataOnUninstall: false
+  artifactName: Racio-Setup-${version}.exe
+files:
+  - main.cjs
+  - icon.ico
+  - package.json
+  - "!**/node_modules/**"

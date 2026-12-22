@@ -164,3 +164,7 @@ Recorrido en `test-plan.md`; 7 fallos corregidos, en `bugs.md`.
 ## 2026-12-23 · Marca
 
 La app pasa a llamarse Racio (`brand.md`). Barrido de la app original: limpio.
+
+## 2026-12-23 · Escritorio
+
+Instalador de Windows con `npm run dist` (Electron + NSIS). Probada la app empaquetada; el instalador no se ha ejecutado.

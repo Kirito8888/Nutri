@@ -49,7 +49,8 @@ async function main() {
       data: { name, searchName: normalize(name), nutrients: { create: CODES.map((nutrientCode, i) => ({ nutrientCode, valuePer100g: values[i] ?? null })) } },
     });
   }
-  if (!(await db.user.findUnique({ where: { email: "demo@racio.test" } }))) {
+  // La app de escritorio parte de una base sin cuentas.
+  if (!process.env.RACIO_NO_DEMO && !(await db.user.findUnique({ where: { email: "demo@racio.test" } }))) {
     const password = process.env.SEED_PASSWORD || randomBytes(12).toString("base64url");
     await registerProfessional({ name: "Consulta de ejemplo", email: "demo@racio.test", password });
     if (!process.env.SEED_PASSWORD) console.log(`Contraseña de demo@racio.test (solo se muestra ahora): ${password}`);

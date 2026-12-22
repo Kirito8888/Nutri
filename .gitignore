@@ -4,3 +4,5 @@ replica/screens/
 # Temporales
 *.log
 __pycache__/
+desktop-build/
+release/

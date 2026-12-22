@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { FileCategory } from "@/generated/prisma/enums";
 import { db } from "./db";
 import { NotFound, UserError } from "./errors";
@@ -8,7 +8,7 @@ import { getPatient } from "./patients";
 
 export const MAX_BYTES = 10 * 1024 * 1024;
 
-const root = () => join(/* turbopackIgnore: true */ process.cwd(), process.env.STORAGE_DIR ?? "storage");
+const root = () => resolve(/* turbopackIgnore: true */ process.cwd(), process.env.STORAGE_DIR ?? "storage");
 
 // El tipo se decide por el contenido, nunca por lo que declare el navegador.
 export function sniff(bytes: Uint8Array) {
