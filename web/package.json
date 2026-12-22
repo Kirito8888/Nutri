@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "tokens": "node scripts/tokens.mjs",
     "preparar": "prisma generate && prisma migrate deploy && prisma db seed",
+    "tareas": "tsx scripts/tasks.ts",
     "test": "vitest run"
   },
   "dependencies": {

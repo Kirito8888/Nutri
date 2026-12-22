@@ -71,20 +71,20 @@ Recomendaciones de actividad física por MET,recomendaciones,should,yes,partial,
 Alimentos a evitar,recomendaciones,must,yes,partial,S25; texto; sin elegir del catálogo
 Objetivo de agua,recomendaciones,should,yes,partial,S25; texto; sin cantidad marcable
 Recomendaciones libres con plantillas,recomendaciones,must,yes,yes,S25 S33; hito 3
-Calendario día semana y mes,agenda,must,yes,no,S13
-Crear cita en dos pasos,agenda,must,yes,no,S14; paciente y después datos
-Eventos personales en el calendario,agenda,should,yes,no,S13
-Horario laboral por centro,agenda,must,yes,no,S15
+Calendario día semana y mes,agenda,must,yes,yes,S13; hito 4; lista por día y semana y cuadrícula mensual; sin rejilla horaria
+Crear cita en dos pasos,agenda,must,yes,yes,S14; hito 4
+Eventos personales en el calendario,agenda,should,yes,yes,S13; hito 4; se crean y se borran; bloquean el hueco
+Horario laboral por centro,agenda,must,yes,partial,S15; hito 4; un solo centro
 Varios centros de trabajo con logo,agenda,should,yes,no,S37
-Servicios con duración y precio,agenda,must,yes,no,S37; necesarios para la reserva online
-Página pública de reservas,agenda,must,yes,no,S43
-Aprobar rechazar o dejar caducar solicitudes,agenda,must,yes,no,S13
-Avisos por email al reprogramar o cancelar,agenda,must,yes,no,S13
-Recordatorio previo a la cita,agenda,must,yes,no,S47
-Paciente confirma o rechaza la cita,agenda,should,yes,no,S47; reprogramar en la app no está claro
+Servicios con duración y precio,agenda,must,yes,partial,S37; hito 4; en Horario y reservas; se añaden y retiran; sin editar
+Página pública de reservas,agenda,must,yes,yes,S43; hito 4; sin pago ni alta de cuenta al pedir
+Aprobar rechazar o dejar caducar solicitudes,agenda,must,yes,yes,S13; hito 4
+Avisos por email al reprogramar o cancelar,agenda,must,yes,yes,S13; hito 4; a la bandeja local
+Recordatorio previo a la cita,agenda,must,yes,partial,S47; hito 4; hay que lanzar npm run tareas o programarlo
+Paciente confirma o rechaza la cita,agenda,should,yes,yes,S47; hito 4; para otra hora hay que hablar con el nutricionista
 Sincronizar citas hacia Google Calendar,agenda,should,yes,no,S38; unidireccional
 Estadísticas de agenda y cumpleaños,agenda,could,yes,no,S13
-Enlace de Google Meet o Zoom en la cita,videollamada,should,yes,no,S14 S38
+Enlace de Google Meet o Zoom en la cita,videollamada,should,yes,partial,S14; enlace pegado a mano
 Videollamada propia con chat y pantalla compartida,videollamada,could,yes,no,S41
 Notas de consulta con IA a partir de la transcripción,videollamada,could,yes,no,S27; requiere consentimiento y revisión legal
 Acciones rápidas de la IA a mediciones y objetivos,videollamada,could,yes,no,S27; siempre con confirmación
@@ -99,7 +99,7 @@ Enviar el plan por email,entrega,must,yes,no,S26
 Chat con archivos,mensajes,must,yes,no,S28 S56
 Archivar conversaciones,mensajes,should,yes,no,S28
 Mensaje a un grupo por etiqueta,mensajes,could,yes,no,S28
-App: inicio con comidas agua actividad y próxima cita,app paciente,must,yes,partial,S47; solo comidas del día
+App: inicio con comidas agua actividad y próxima cita,app paciente,must,yes,partial,S47; comidas del día y próxima cita; sin agua ni actividad
 App: plan alimentario por día,app paciente,must,yes,yes,S50; hito 3
 App: recetas,app paciente,must,yes,partial,S51; solo las del plan publicado; sin buscador
 App: diario con según plan editar u omitir,app paciente,must,yes,partial,"S48 S49; según plan, omitir y deshacer; sin editar"

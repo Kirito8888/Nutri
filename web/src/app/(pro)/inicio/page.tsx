@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/surface";
-import { formatDay } from "@/lib/dates";
+import { formatDay, formatWhen } from "@/lib/dates";
+import { pendingRequests, upcoming } from "@/server/agenda";
 import { homeSummary } from "@/server/home";
 import { requireProfessional } from "@/server/session";
 
@@ -11,10 +12,24 @@ const link = "block py-2 hover:text-accent";
 
 export default async function HomePage() {
   const pro = await requireProfessional();
-  const { meals, forms, open } = await homeSummary(pro.id);
+  const [{ meals, forms, open }, requests, next] = await Promise.all([homeSummary(pro.id), pendingRequests(pro.id), upcoming(pro.id)]);
   return (
     <>
       <h1 className="text-xl">Inicio</h1>
+      {requests.length > 0 && (
+        <Card title="Solicitudes de cita">
+          <ul className="divide-y divide-border">
+            {requests.map((a) => <li key={a.id}><Link className={link} href={`/agenda/${a.id}`}>{a.patient.name}<span className="block text-text-muted">{formatWhen(a.startAt, pro.timezone)}</span></Link></li>)}
+          </ul>
+        </Card>
+      )}
+      <Card title="Próximas citas">
+        {next.length ? (
+          <ul className="divide-y divide-border">
+            {next.map((a) => <li key={a.id}><Link className={link} href={`/agenda/${a.id}`}>{a.patient.name}<span className="block text-text-muted">{formatWhen(a.startAt, pro.timezone)}</span></Link></li>)}
+          </ul>
+        ) : <p className="text-text-muted">No hay citas por delante. <Link href="/agenda/nueva" className="text-accent underline">Da una cita</Link>.</p>}
+      </Card>
       {open.length > 0 && (
         <Card title="Consultas sin cerrar">
           <ul className="divide-y divide-border">

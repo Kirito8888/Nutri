@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Rail } from "@/components/ui/nav";
 
-const ITEMS = [["inicio", "Inicio"], ["pacientes", "Pacientes"], ["alimentos", "Alimentos"], ["recetas", "Recetas"], ["equivalentes", "Equivalentes"], ["plantillas", "Plantillas"]] as const;
+const ITEMS = [["inicio", "Inicio"], ["agenda", "Agenda"], ["pacientes", "Pacientes"], ["alimentos", "Alimentos"], ["recetas", "Recetas"], ["equivalentes", "Equivalentes"], ["plantillas", "Plantillas"]] as const;
 
 export function ProRail({ icons }: { icons: Record<(typeof ITEMS)[number][0], ReactNode> }) {
   const path = usePathname();

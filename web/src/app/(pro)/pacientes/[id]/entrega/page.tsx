@@ -1,6 +1,9 @@
+import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Alert, Card } from "@/components/ui/surface";
 import { ConfirmDelete } from "@/components/confirm-button";
+import { formatWhen } from "@/lib/dates";
+import { patientAppointments } from "@/server/booking";
 import { currentPublication, listScheduled } from "@/server/plans";
 import { cancelScheduled } from "../../../plan-actions";
 import { invite } from "../../../actions";
@@ -8,7 +11,7 @@ import { loadPatient } from "../load";
 
 export default async function DeliveryPage({ params }: { params: Promise<{ id: string }> }) {
   const { pro, patient } = await loadPatient(params);
-  const [pub, scheduled] = await Promise.all([currentPublication(patient.id), listScheduled(pro.id, patient.id)]);
+  const [pub, scheduled, visits] = await Promise.all([currentPublication(patient.id), listScheduled(pro.id, patient.id), patientAppointments(patient.id)]);
   return (
     <>
       <Card title="Plan publicado">
@@ -30,6 +33,11 @@ export default async function DeliveryPage({ params }: { params: Promise<{ id: s
           </ul>
         </Card>
       )}
+      <Card title="Próximas citas">
+        {!visits.length && <p className="text-text-muted">No tiene citas pendientes.</p>}
+        <ul>{visits.map((a) => <li key={a.id}><Link href={`/agenda/${a.id}`} className="text-accent underline">{formatWhen(a.startAt, pro.timezone)}</Link></li>)}</ul>
+        <p className="mt-2"><Link href={`/agenda/nueva?paciente=${patient.id}`} className="font-semibold text-accent">Dar una cita</Link></p>
+      </Card>
       <Card title="Acceso del paciente">
         {patient.userId ? <Alert tone="success">Ya tiene su acceso creado.</Alert>
           : <ActionForm action={invite.bind(null, patient.id)} submit="Crear invitación" />}

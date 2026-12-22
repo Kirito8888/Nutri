@@ -1,24 +1,42 @@
 import { Utensils } from "lucide-react";
+import { ConfirmDelete } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, EmptyState } from "@/components/ui/surface";
 import { MealLines } from "@/components/plan-sheet";
-import { formatDay, formatTime, today, weekdayBit } from "@/lib/dates";
+import { formatDay, formatTime, formatWhen, today, weekdayBit } from "@/lib/dates";
+import { patientAppointments } from "@/server/booking";
 import { kcal } from "@/lib/text";
 import { mealsOn } from "@/server/diary";
 import { currentPublication } from "@/server/plans";
 import { requirePatient } from "@/server/session";
-import { markMeal, unmarkMeal } from "../actions";
+import { answerVisit, markMeal, unmarkMeal } from "../actions";
 
 export const metadata = { title: "Hoy · Nutri" };
 
 export default async function TodayPage() {
   const patient = await requirePatient();
   const day = today();
-  const [pub, logged] = await Promise.all([currentPublication(patient.id), mealsOn(patient.id, day)]);
+  const [pub, logged, visits] = await Promise.all([currentPublication(patient.id), mealsOn(patient.id, day), patientAppointments(patient.id)]);
+  const visit = visits[0];
   const meals = pub?.snapshot.days.find((d) => d.mask & weekdayBit(day))?.meals ?? [];
   return (
     <>
       <h1 className="text-xl">Hoy, {formatDay(day)}</h1>
+      {visit && (
+        <Card title="Próxima cita" action={<Badge tone={visit.status === "CONFIRMED" ? "success" : "warning"}>{visit.status === "REQUESTED" ? "Pendiente de respuesta" : visit.status === "CONFIRMED" ? "Confirmada" : "Por confirmar"}</Badge>}>
+          <p>{formatWhen(visit.startAt, visit.professional.timezone)}</p>
+          <p className="text-text-muted">{[visit.professional.name, visit.service?.name].filter(Boolean).join(" · ")}</p>
+          {visit.videoUrl && <p><a href={visit.videoUrl} className="text-accent underline" rel="noreferrer" target="_blank">Entrar a la videollamada</a></p>}
+          {patient.canConfirmVisits && visit.status !== "REQUESTED" && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {visit.status === "UNCONFIRMED" && (
+                <form action={answerVisit.bind(null, visit.id, true)}><Button type="submit">Confirmar asistencia</Button></form>
+              )}
+              <ConfirmDelete label="No podré asistir" text="No podré asistir" confirm="Anular la cita" action={answerVisit.bind(null, visit.id, false)} />
+            </div>
+          )}
+        </Card>
+      )}
       {!pub && <EmptyState icon={<Utensils className="size-8" />} title="Todavía no tienes plan" hint="Aparecerá aquí cuando tu nutricionista lo publique." />}
       {pub && !meals.length && <p className="text-text-muted">Tu plan no tiene comidas para hoy.</p>}
       {meals.map((meal) => {

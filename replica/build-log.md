@@ -71,3 +71,29 @@ Los planes publicados antes del hito 3 se convierten al leerlos.
 
 Lo que costó más de lo previsto: la instantánea publicada cambió de forma (grupos de días, alternativas y
 recetas), así que hubo que tocar la vista del paciente, el diario y el resumen mensual.
+
+## 2026-12-22 · Hito 4 (agenda)
+
+| pantalla | estado | qué falta |
+| --- | --- | --- |
+| S13 calendario | hecha | rejilla por horas y estadísticas |
+| S14 nueva cita | hecha | es una página en dos pasos, no un diálogo; desde ella no se registra al paciente |
+| S15 horario | parcial | un solo centro; editar una franja es quitarla y añadirla |
+| Servicios (parte de S37) | parcial | editar un servicio; van en «Horario y reservas» hasta que exista Ajustes |
+| S43 reserva pública | hecha | pago y alta de cuenta |
+| S47 próxima cita | parcial | agua, actividad |
+
+Decisiones: los solapes los impide la clave única de `AppointmentSlot` (tramos de 5 min). Los huecos se pintan
+en el servidor, así que no hizo falta `GET /api/huecos`. Con un correo ya conocido, la solicitud va a esa ficha
+sin cambiar sus datos; con uno nuevo se crea la ficha, que se queda aunque se rechace o caduque.
+
+Avisos: `npm run tareas` (recordatorios, caducidad, limpieza); no está programada en Windows.
+El límite de solicitudes está en memoria y es por enlace y correo, no por dirección IP: insuficiente para
+publicar la reserva en internet.
+
+Comprobado: tipos, 31 pruebas y `next build`. En el navegador: franja, servicio y activación de la reserva,
+solicitud pública en móvil, aceptar, cita nueva con aviso de solape, mes en escritorio y móvil, confirmación
+del paciente, bandeja de correo y las tareas dos veces (no repiten avisos).
+
+No comprobado en el navegador: rechazar, cancelar, reprogramar, eventos, anulación por el paciente y «Empezar
+consulta» (las pruebas cubren sus datos, no los botones); uso solo con teclado y lector de pantalla.
