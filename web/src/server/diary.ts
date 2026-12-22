@@ -1,6 +1,6 @@
-import { today } from "@/lib/dates";
+import { today, weekdayBit } from "@/lib/dates";
 import { dayState, mealOnTarget } from "@/lib/nutrition/compliance";
-import type { Snapshot } from "@/lib/snapshot";
+import { upgradeSnapshot } from "@/lib/snapshot";
 import { db } from "./db";
 import { NotFound, UserError } from "./errors";
 import { getPatient } from "./patients";
@@ -16,10 +16,13 @@ export function mealsOn(patientId: string, day: string) {
 export async function logMeal(patient: Patient, mealId: string, status: "AS_PLANNED" | "SKIPPED") {
   if (!patient.canLogDiary) throw new UserError("Tu nutricionista no ha activado el diario.");
   const pub = await currentPublication(patient.id);
-  const meal = pub?.snapshot.meals.find((m) => m.id === mealId);
-  if (!pub || !meal) throw new NotFound();
   const day = today();
-  const items = status === "SKIPPED" ? [] : meal.items.map((i, sortOrder) => ({ foodId: i.foodId, name: i.name, grams: i.grams, nutrients: i.nutrients, sortOrder }));
+  const meal = pub?.snapshot.days.find((d) => d.mask & weekdayBit(day))?.meals.find((m) => m.id === mealId);
+  if (!pub || !meal) throw new NotFound();
+  const items = status === "SKIPPED" ? [] : meal.items.map((i, sortOrder) => {
+    const o = i.options[0]!; // «según el plan» es la opción principal
+    return { foodId: o.foodId ?? "", name: o.name, grams: o.grams, nutrients: o.nutrients, sortOrder };
+  });
   // Un alimento pudo borrarse después de publicar: se conserva el nombre sin el enlace.
   const alive = new Set((await db.food.findMany({ where: { id: { in: items.map((i) => i.foodId) } }, select: { id: true } })).map((f) => f.id));
   const rows = items.map((i) => ({ ...i, foodId: alive.has(i.foodId) ? i.foodId : null }));
@@ -48,8 +51,9 @@ export async function monthSummary(professionalId: string, patientId: string, mo
   for (const m of meals) days.set(m.eatenOn, [...(days.get(m.eatenOn) ?? []), m]);
   return new Map(
     [...days].map(([day, list]) => {
-      const snap = list.find((m) => m.publication)?.publication?.snapshot as unknown as Snapshot | undefined;
-      return [day, dayState(snap?.meals.length ?? 0, list.map((m) => ({ onTarget: mealOnTarget(m.status) })))] as const;
+      const raw = list.find((m) => m.publication)?.publication?.snapshot;
+      const planned = raw ? upgradeSnapshot(raw).days.find((d) => d.mask & weekdayBit(day))?.meals.length : 0;
+      return [day, dayState(planned ?? 0, list.map((m) => ({ onTarget: mealOnTarget(m.status) })))] as const;
     }),
   );
 }

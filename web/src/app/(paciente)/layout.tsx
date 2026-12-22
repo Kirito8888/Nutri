@@ -1,7 +1,8 @@
-import { LogOut } from "lucide-react";
+import { Home, LogOut, Utensils } from "lucide-react";
 import { IconButton } from "@/components/ui/button";
 import { requirePatient } from "@/server/session";
 import { logout } from "../(acceso)/actions";
+import { PatientTabs } from "./tabbar";
 
 export default async function PatientAppLayout({ children }: { children: React.ReactNode }) {
   const patient = await requirePatient();
@@ -13,7 +14,10 @@ export default async function PatientAppLayout({ children }: { children: React.R
           <IconButton label="Cerrar sesión" type="submit"><LogOut aria-hidden className="size-5" /></IconButton>
         </form>
       </header>
-      <main className="flex flex-col gap-3 p-4">{children}</main>
+      <main className="flex flex-1 flex-col gap-3 p-4">{children}</main>
+      <div className="sticky bottom-0">
+        <PatientTabs home={<Home aria-hidden className="size-5" />} plan={<Utensils aria-hidden className="size-5" />} />
+      </div>
     </div>
   );
 }

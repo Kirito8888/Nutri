@@ -4,12 +4,9 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Rail } from "@/components/ui/nav";
 
-export function ProRail({ home, patients }: { home: ReactNode; patients: ReactNode }) {
+const ITEMS = [["inicio", "Inicio"], ["pacientes", "Pacientes"], ["alimentos", "Alimentos"], ["recetas", "Recetas"], ["equivalentes", "Equivalentes"], ["plantillas", "Plantillas"]] as const;
+
+export function ProRail({ icons }: { icons: Record<(typeof ITEMS)[number][0], ReactNode> }) {
   const path = usePathname();
-  return (
-    <Rail items={[
-      { href: "/inicio", label: "Inicio", icon: home, current: path === "/inicio" },
-      { href: "/pacientes", label: "Pacientes", icon: patients, current: path.startsWith("/pacientes") },
-    ]} />
-  );
+  return <Rail items={ITEMS.map(([slug, label]) => ({ href: `/${slug}`, label, icon: icons[slug], current: path.startsWith(`/${slug}`) }))} />;
 }

@@ -57,13 +57,13 @@ describe("recorrido principal y permisos", () => {
     await expect(removeItem(proB, itemId)).rejects.toThrow(NotFound);
     await publishPlan(proA, patientId);
     const pub = await currentPublication(patientId);
-    expect(pub!.snapshot.meals).toHaveLength(1);
-    expect(pub!.snapshot.meals[0]!.totals.energy_kcal).toBe(225);
+    expect(pub!.snapshot.days[0]!.meals).toHaveLength(1);
+    expect(pub!.snapshot.days[0]!.meals[0]!.totals.energy_kcal).toBe(225);
   });
 
   it("lo publicado no cambia al editar el borrador", async () => {
     await removeItem(proA, itemId);
-    expect((await currentPublication(patientId))!.snapshot.meals[0]!.items).toHaveLength(1);
+    expect((await currentPublication(patientId))!.snapshot.days[0]!.meals[0]!.items).toHaveLength(1);
   });
 
   it("la invitación sirve una sola vez", async () => {

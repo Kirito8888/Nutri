@@ -14,7 +14,6 @@ import { deleteFile } from "@/server/files";
 import { addGoal, toggleGoal } from "@/server/goals";
 import { deleteMeasurement, recordMeasurements } from "@/server/measurements";
 import { createPatient, invitePatient } from "@/server/patients";
-import { addFood, publishPlan, removeItem } from "@/server/plans";
 import { requireProfessional } from "@/server/session";
 
 const day = z.iso.date("Escribe una fecha válida.");
@@ -76,30 +75,6 @@ export async function saveEnergy(patientId: string, _: FormState, form: FormData
     await saveEnergyPlan(pro.id, patientId, input);
     refresh();
     return { ok: "Objetivo guardado." };
-  });
-}
-
-export async function addPlanFood(mealId: string, _: FormState, form: FormData) {
-  return run(form, async () => {
-    const pro = await requireProfessional();
-    const input = parse(z.object({ foodId: z.string().min(1, "Elige un alimento."), grams: decimal("Cantidad", 1, 5000) }), form);
-    await addFood(pro.id, mealId, input.foodId, input.grams);
-    refresh();
-  });
-}
-
-export async function removePlanItem(itemId: string) {
-  const pro = await requireProfessional();
-  await removeItem(pro.id, itemId);
-  refresh();
-}
-
-export async function publish(patientId: string, _: FormState, form: FormData) {
-  return run(form, async () => {
-    const pro = await requireProfessional();
-    await publishPlan(pro.id, patientId);
-    refresh();
-    return { ok: "Plan publicado. El paciente ya ve esta versión." };
   });
 }
 

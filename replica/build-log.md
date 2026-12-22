@@ -45,3 +45,29 @@ Probado en el navegador: notas y cierre de consulta, historia, subida y descarga
 - El formulario no tiene límite de intentos; el enlace es aleatorio y de un solo uso.
 - Los límites de cada medida solo frenan errores al teclear: no son rangos clínicos.
 - Corregido: el aviso de guardado se perdía al recargar el formulario (historia y planificación).
+
+## 2026-12-22 · Hito 3 (planes)
+
+| pantalla | estado | qué falta |
+| --- | --- | --- |
+| S21 editor del plan | parcial | micronutrientes, arrastrar para ordenar |
+| S22 buscador | parcial | filtro por base de datos; ordenar solo está en Alimentos |
+| S23 importar y programar | hecha | importar una comida suelta |
+| S25 pautas | parcial | actividad por MET, agua y objetivos marcables |
+| S30 alimentos | parcial | tabla oficial de composición; editar un alimento propio |
+| S31 recetas | parcial | foto y PDF de receta |
+| S32 equivalentes | parcial | grupos y PDF |
+| S33 plantillas | parcial | plantillas de sistema |
+| S50 S51 plan y recetas del paciente | hechas | buscador de recetas |
+| PDF del plan | parcial | logo (hito 6); el PDF lo genera el diálogo de impresión del navegador |
+
+Comprobado: tipos, 22 pruebas y compilación (`next build`).
+En el navegador: receta, alternativa por hidratos, semana separada, plantilla, lista, pauta, alimento propio
+con medida, importar reemplazando, publicar ahora y programar y cancelar, vista del paciente en móvil.
+
+No comprobado: el PDF final tras el diálogo de impresión, recorrido solo con teclado, lector de pantalla,
+reordenar líneas y editar comidas en el navegador. En móvil, el editor de plantillas no se miró.
+Los planes publicados antes del hito 3 se convierten al leerlos.
+
+Lo que costó más de lo previsto: la instantánea publicada cambió de forma (grupos de días, alternativas y
+recetas), así que hubo que tocar la vista del paciente, el diario y el resumen mensual.

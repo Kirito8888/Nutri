@@ -1,4 +1,4 @@
-import { Home, LogOut, Users } from "lucide-react";
+import { Apple, ArrowLeftRight, ChefHat, Copy, Home, LogOut, Users } from "lucide-react";
 import { IconButton } from "@/components/ui/button";
 import { requireProfessional } from "@/server/session";
 import { logout } from "../(acceso)/actions";
@@ -8,9 +8,16 @@ export default async function ProLayout({ children }: { children: React.ReactNod
   const pro = await requireProfessional();
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <ProRail home={<Home aria-hidden className="size-5" />} patients={<Users aria-hidden className="size-5" />} />
+      <ProRail icons={{
+        inicio: <Home aria-hidden className="size-5" />,
+        pacientes: <Users aria-hidden className="size-5" />,
+        alimentos: <Apple aria-hidden className="size-5" />,
+        recetas: <ChefHat aria-hidden className="size-5" />,
+        equivalentes: <ArrowLeftRight aria-hidden className="size-5" />,
+        plantillas: <Copy aria-hidden className="size-5" />,
+      }} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-header items-center justify-end gap-2 border-b border-border bg-surface px-4">
+        <header className="flex h-header print:hidden items-center justify-end gap-2 border-b border-border bg-surface px-4">
           <span className="truncate text-text-muted">{pro.name}</span>
           <form action={logout}>
             <IconButton label="Cerrar sesión" type="submit"><LogOut aria-hidden className="size-5" /></IconButton>

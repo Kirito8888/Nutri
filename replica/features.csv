@@ -39,38 +39,38 @@ Hasta 7 planificaciones por paciente,cálculo nutricional,should,yes,no,S20; dí
 Fuente de recomendación de micronutrientes seleccionable,cálculo nutricional,should,yes,no,S20; IOM SACN ANSES SINU NHMRC
 Curvas de crecimiento infantil OMS,cálculo nutricional,could,yes,no,S20
 Requerimientos y ganancia de peso en embarazo,cálculo nutricional,could,yes,no,S20; IOM y Atalah
-Buscador de alimentos con filtro por base de datos,alimentos,must,yes,partial,S22; 18 alimentos de ejemplo; sin filtro por base
-Ordenar alimentos por nutriente,alimentos,should,yes,no,S22 S30
-Crear alimento propio por 100 g con medidas caseras,alimentos,must,yes,no,S30
-Crear suplementos dietéticos,alimentos,could,yes,no,S30
+Buscador de alimentos con filtro por base de datos,alimentos,must,yes,partial,S22; catálogo de ejemplo y alimentos propios; sin filtro por base
+Ordenar alimentos por nutriente,alimentos,should,yes,partial,S30; en la página Alimentos; no en el buscador del plan
+Crear alimento propio por 100 g con medidas caseras,alimentos,must,yes,yes,S30; hito 3
+Crear suplementos dietéticos,alimentos,could,yes,partial,S30; se marca como suplemento; sin campos de dosis
 Bases oficiales de composición de alimentos,alimentos,must,yes,no,S30; importar solo las que tengan licencia compatible
 Plan alimentario con 6 comidas por defecto,plan alimentario,must,yes,yes,S21; hito 1
-Añadir renombrar cambiar hora y borrar comidas,plan alimentario,must,yes,no,S21
-Añadir alimentos con ración y nombre visible editable,plan alimentario,must,yes,partial,S21; solo gramos; sin medidas caseras ni nombre editable
-Reordenar alimentos arrastrando,plan alimentario,should,yes,no,S21; tirador visible en la captura
+Añadir renombrar cambiar hora y borrar comidas,plan alimentario,must,yes,yes,S21; hito 3
+Añadir alimentos con ración y nombre visible editable,plan alimentario,must,yes,yes,S21; gramos o medida casera y nombre editable; hito 3
+Reordenar alimentos arrastrando,plan alimentario,should,yes,partial,S21; botones subir y bajar en vez de arrastrar
 Secciones de comida y cena configurables,plan alimentario,should,yes,no,S21 S36
-Planes distintos por día de la semana,plan alimentario,must,yes,no,S21; copiar y agrupar días
-Panel de análisis en vivo frente al objetivo,plan alimentario,must,yes,partial,"S21; energía macros fibra y micros; energía, macros y fibra; sin micronutrientes; se actualiza al añadir"
-Análisis por comida y por micronutriente,plan alimentario,must,yes,partial,S21; solo energía por comida
-Alimentos que más aportan a cada nutriente,plan alimentario,should,yes,no,descrito en la guía de 2019
-Alternativas de alimento con O,plan alimentario,must,yes,no,S21
-Equivalentes automáticos por energía o macro,plan alimentario,must,yes,no,S22; recalcular en bloque
-Listas de equivalentes y grupos de alimentos,plan alimentario,should,yes,no,S32
-Plantillas de plan propias y duplicables,plan alimentario,must,yes,no,S33
+Planes distintos por día de la semana,plan alimentario,must,yes,yes,S21; grupos de días que se copian al separar; hito 3
+Panel de análisis en vivo frente al objetivo,plan alimentario,must,yes,partial,"S21; energía, macros y fibra; sin micronutrientes"
+Análisis por comida y por micronutriente,plan alimentario,must,yes,partial,S21; energía y macros por comida; sin micronutrientes
+Alimentos que más aportan a cada nutriente,plan alimentario,should,yes,partial,S21; energía y macros del grupo de días
+Alternativas de alimento con O,plan alimentario,must,yes,yes,S21; hito 3
+Equivalentes automáticos por energía o macro,plan alimentario,must,yes,partial,"S22; iguala energía o un macro, también desde una lista; sin recálculo en bloque"
+Listas de equivalentes y grupos de alimentos,plan alimentario,should,yes,partial,S32; listas; sin grupos de alimentos ni PDF
+Plantillas de plan propias y duplicables,plan alimentario,must,yes,yes,"S33; guardar, duplicar, editar e importar; hito 3"
 Plantillas del sistema,plan alimentario,should,yes,no,S33; hay que redactar unas propias
-Importar plan reemplazando o sumando,plan alimentario,must,yes,no,S23
-Importar plan o comida de otro paciente,plan alimentario,should,yes,no,S23
-Programar la publicación de un plan,plan alimentario,should,yes,no,S23; permite planes de varias semanas
+Importar plan reemplazando o sumando,plan alimentario,must,yes,yes,S23; hito 3
+Importar plan o comida de otro paciente,plan alimentario,should,yes,partial,S23; plan entero; no una comida suelta
+Programar la publicación de un plan,plan alimentario,should,yes,yes,S23; publicar desde una fecha y cancelar; hito 3
 Generador automático de planes,plan alimentario,could,yes,no,solo mencionado en la ayuda; sin detalle público
-PDF del plan con logo y secciones configurables,plan alimentario,must,yes,no,S21 S36
-Crear recetas con ingredientes y nutrición por ración,recetas,must,yes,no,S31
-Usar recetas en el plan,recetas,must,yes,no,S21
+PDF del plan con logo y secciones configurables,plan alimentario,must,yes,partial,S26 S36; impresión del navegador a PDF con secciones; sin logo
+Crear recetas con ingredientes y nutrición por ración,recetas,must,yes,partial,S31; sin foto
+Usar recetas en el plan,recetas,must,yes,yes,S21; por raciones; hito 3
 PDF de receta con o sin información nutricional,recetas,could,yes,no,S31
 Biblioteca de miles de recetas de la red,recetas,could,yes,skip,contenido de Nutrium y de sus profesionales
-Recomendaciones de actividad física por MET,recomendaciones,should,yes,no,S25
-Alimentos a evitar,recomendaciones,must,yes,no,S25
-Objetivo de agua,recomendaciones,should,yes,no,S25
-Recomendaciones libres con plantillas,recomendaciones,must,yes,no,S25 S33
+Recomendaciones de actividad física por MET,recomendaciones,should,yes,partial,S25; texto; sin cálculo por MET
+Alimentos a evitar,recomendaciones,must,yes,partial,S25; texto; sin elegir del catálogo
+Objetivo de agua,recomendaciones,should,yes,partial,S25; texto; sin cantidad marcable
+Recomendaciones libres con plantillas,recomendaciones,must,yes,yes,S25 S33; hito 3
 Calendario día semana y mes,agenda,must,yes,no,S13
 Crear cita en dos pasos,agenda,must,yes,no,S14; paciente y después datos
 Eventos personales en el calendario,agenda,should,yes,no,S13
@@ -100,8 +100,8 @@ Chat con archivos,mensajes,must,yes,no,S28 S56
 Archivar conversaciones,mensajes,should,yes,no,S28
 Mensaje a un grupo por etiqueta,mensajes,could,yes,no,S28
 App: inicio con comidas agua actividad y próxima cita,app paciente,must,yes,partial,S47; solo comidas del día
-App: plan alimentario por día,app paciente,must,yes,no,S50
-App: recetas,app paciente,must,yes,no,S51
+App: plan alimentario por día,app paciente,must,yes,yes,S50; hito 3
+App: recetas,app paciente,must,yes,partial,S51; solo las del plan publicado; sin buscador
 App: diario con según plan editar u omitir,app paciente,must,yes,partial,"S48 S49; según plan, omitir y deshacer; sin editar"
 App: foto y comentario por comida,app paciente,must,yes,no,S49
 App: etiquetas de cumplimiento por comida,app paciente,should,yes,no,S49; umbral del 10%
@@ -111,7 +111,7 @@ App: registrar actividad física,app paciente,should,yes,no,S54
 App: sincronizar Apple Health y Google Fit,app paciente,could,yes,no,S54; exige app nativa
 App: mediciones con gráfica y distancia al objetivo,app paciente,must,yes,no,S53
 App: registrar peso,app paciente,must,yes,no,S53; único dato que introduce el paciente
-App: recomendaciones y objetivos marcables,app paciente,must,yes,no,S52
+App: recomendaciones y objetivos marcables,app paciente,must,yes,partial,S52; se leen en Mi plan; no se marcan
 App: lista de la compra automática hasta 5 semanas,app paciente,should,yes,no,S55
 App: lista de la compra manual,app paciente,could,yes,no,S55
 App: notificaciones de comidas agua y mensajes,app paciente,should,yes,no,S58

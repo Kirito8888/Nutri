@@ -43,7 +43,7 @@ export function ActionForm({ action, submit, children, className, variant, size 
         </p>
       )}
       {children}
-      <Button type="submit" loading={pending} variant={variant} size={size} className="self-start">{submit}</Button>
+      <Button type="submit" loading={pending} variant={variant} size={size} className={className ? undefined : "self-start"}>{submit}</Button>
     </form>
   );
 }
