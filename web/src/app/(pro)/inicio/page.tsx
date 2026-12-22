@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/surface";
 import { formatDay, formatWhen } from "@/lib/dates";
 import { pendingRequests, upcoming } from "@/server/agenda";
 import { homeSummary } from "@/server/home";
+import { inbox } from "@/server/messages";
 import { requireProfessional } from "@/server/session";
 
 export const metadata = { title: "Inicio · Nutri" };
@@ -12,10 +13,18 @@ const link = "block py-2 hover:text-accent";
 
 export default async function HomePage() {
   const pro = await requireProfessional();
-  const [{ meals, forms, open }, requests, next] = await Promise.all([homeSummary(pro.id), pendingRequests(pro.id), upcoming(pro.id)]);
+  const [{ meals, forms, open }, requests, next, chats] = await Promise.all([homeSummary(pro.id), pendingRequests(pro.id), upcoming(pro.id), inbox(pro.id)]);
+  const unread = chats.filter((c) => c.unread);
   return (
     <>
       <h1 className="text-xl">Inicio</h1>
+      {unread.length > 0 && (
+        <Card title="Mensajes sin leer">
+          <ul className="divide-y divide-border">
+            {unread.map((c) => <li key={c.id}><Link className={link} href={`/mensajes/${c.id}`}>{c.name}<span className="block text-text-muted">{c.unread} {c.unread === 1 ? "mensaje" : "mensajes"}</span></Link></li>)}
+          </ul>
+        </Card>
+      )}
       {requests.length > 0 && (
         <Card title="Solicitudes de cita">
           <ul className="divide-y divide-border">

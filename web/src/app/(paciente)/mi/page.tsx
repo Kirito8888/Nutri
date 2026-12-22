@@ -1,4 +1,5 @@
 import { Utensils } from "lucide-react";
+import Link from "next/link";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, EmptyState } from "@/components/ui/surface";
@@ -42,13 +43,14 @@ export default async function TodayPage() {
       {meals.map((meal) => {
         const entry = logged.find((m) => m.plannedMealId === meal.id);
         return (
-          <Card key={meal.id} title={meal.name} action={entry ? <Badge tone={entry.status === "SKIPPED" ? "danger" : "success"}>{entry.status === "SKIPPED" ? "Omitida" : "Hecha"}</Badge> : <Badge>Pendiente</Badge>}>
+          <Card key={meal.id} title={meal.name} action={entry ? <Badge tone={entry.status === "SKIPPED" ? "danger" : entry.status === "EDITED" ? "warning" : "success"}>{entry.status === "SKIPPED" ? "Omitida" : entry.status === "EDITED" ? "Con cambios" : entry.status === "PHOTO_ONLY" ? "Con foto" : "Hecha"}</Badge> : <Badge>Pendiente</Badge>}>
             <p className="mb-2 text-text-muted">
               {formatTime(meal.timeMin)}{patient.canSeeNutrition && meal.totals.energy_kcal !== null && ` · ${kcal.format(meal.totals.energy_kcal)} kcal`}
             </p>
             <div className="mb-3"><MealLines meal={meal} recipeHref={(id) => `/mi/recetas/${id}`} /></div>
+            {patient.canLogDiary && <p className="mb-2"><Link href={`/mi/diario/${meal.id}`} className="font-semibold text-accent">{entry ? "Ver o cambiar" : "He comido otra cosa o quiero añadir foto"}<span className="sr-only"> ({meal.name})</span></Link></p>}
             {patient.canLogDiary && (entry ? (
-              <form action={unmarkMeal.bind(null, entry.id)}>
+              !entry.photoFileId && !entry.comment && (entry.status === "AS_PLANNED" || entry.status === "SKIPPED") && <form action={unmarkMeal.bind(null, entry.id)}>
                 <Button type="submit" variant="ghost" size="sm" aria-label={`Deshacer ${meal.name}`}>Deshacer</Button>
               </form>
             ) : (

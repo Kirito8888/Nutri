@@ -97,3 +97,34 @@ del paciente, bandeja de correo y las tareas dos veces (no repiten avisos).
 
 No comprobado en el navegador: rechazar, cancelar, reprogramar, eventos, anulación por el paciente y «Empezar
 consulta» (las pruebas cubren sus datos, no los botones); uso solo con teclado y lector de pantalla.
+
+## 2026-12-22 · Hito 5 (app del paciente)
+
+| pantalla | estado | qué falta |
+| --- | --- | --- |
+| S47 inicio | parcial | agua y actividad |
+| S48 diario | hecha | — |
+| S49 comida | parcial | no hay equivalentes, solo las alternativas del plan; tampoco comentario del nutricionista |
+| S52 objetivos y pautas | hecha | — |
+| S53 progreso | hecha | dos valores del mismo día salen como un tramo vertical en la gráfica |
+| S56 y S28 mensajes | parcial | tiempo real, archivar, asunto y categoría (piden migración), grupos |
+| S58 ajustes | parcial | solo cambiar contraseña; avisos, unidades y foto de perfil |
+| S24 seguimiento | hecha | — |
+
+Decisiones: el color del día compara lo apuntado con la publicación vigente ese día; las comidas fuera del plan
+no cuentan. Se puede apuntar hoy y 7 días atrás. Las fotos y adjuntos viajan en acciones de servidor (límite
+11 MB, 10 MB por archivo) y se sirven siempre como descarga, con comprobación de dueño. El paciente solo abre
+sus fotos del diario y los adjuntos de su conversación, nunca analíticas ni informes. El aviso de mensaje nuevo
+va a la bandeja local, como mucho uno por hora y sin el texto.
+
+Aplazado: agua y actividad (S54, ya fuera según architecture.md). Activar o quitar permisos por paciente es del
+hito 6; el servidor ya los respeta.
+
+Comprobado: tipos, 42 pruebas y `next build`. En el navegador, como paciente a 375 px: comida con otra cantidad,
+foto y comentario; comida fuera del plan con un alimento buscado y su borrado; peso; mensaje; adjunto recibido y
+«Leído»; objetivos; ajustes. Como profesional a 1440 px: aviso de sin leer, respuesta con PDF, seguimiento con
+foto y «me gusta». Sin sesión, `/api/archivos` y `/api/alimentos` responden 401.
+
+No comprobado en el navegador: cambiar la contraseña (hay prueba), marcar un objetivo (hay prueba), apuntar solo
+foto, días anteriores, elegir una alternativa (hay prueba), archivo de más de 10 MB, los avisos de permiso
+desactivado, el ancho completo de 1440 px en la app del paciente, teclado y lector de pantalla.

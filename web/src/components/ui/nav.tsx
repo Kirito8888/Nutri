@@ -20,7 +20,7 @@ export function Rail({ items }: { items: NavItem[] }) {
     <nav aria-label="Principal" className="flex gap-0 overflow-x-auto border-b border-border bg-surface p-2 md:sticky md:top-0 md:h-screen md:w-rail md:flex-col md:gap-1 md:overflow-visible md:border-r md:border-b-0">
       {items.map((i) => (
         <Link key={i.href} href={i.href} title={i.label} aria-current={i.current ? "page" : undefined}
-          className={cn("relative flex size-12 shrink-0 items-center justify-center rounded-md", i.current ? "bg-accent-soft text-accent" : "text-text-muted hover:bg-surface-muted hover:text-text")}>
+          className={cn("relative flex size-11 shrink-0 md:size-12 items-center justify-center rounded-md", i.current ? "bg-accent-soft text-accent" : "text-text-muted hover:bg-surface-muted hover:text-text")}>
           {i.icon}
           <span className="sr-only">{i.label}</span>
           <Count n={i.count} />

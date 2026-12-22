@@ -26,3 +26,14 @@ export function dayState(plannedMeals: number, logged: { onTarget: boolean }[]) 
   if (ratio >= DAY_OK) return "ok" as const;
   return ratio >= DAY_CHANGED ? ("changed" as const) : ("off" as const);
 }
+
+export const MACRO_LABELS = { protein: "proteína", carbohydrate: "hidratos", fat: "grasas" } as const;
+
+// Qué macros se apartan de lo previsto, en palabras.
+export function deviations(eaten: Values, planned: Values) {
+  return (Object.keys(MACRO_LABELS) as (keyof typeof MACRO_LABELS)[]).flatMap((c) => {
+    const p = planned[c], e = eaten[c];
+    if (p == null || e == null || p <= 0 || Math.abs(e - p) / p < TOLERANCE) return [];
+    return [`${e > p ? "más" : "menos"} ${MACRO_LABELS[c]}`];
+  });
+}

@@ -20,11 +20,12 @@ export function sniff(bytes: Uint8Array) {
   return null;
 }
 
-export async function saveFile(professionalId: string, patientId: string, category: FileCategory, name: string, bytes: Uint8Array) {
+export async function saveFile(professionalId: string, patientId: string, category: FileCategory, name: string, bytes: Uint8Array, imageOnly = false) {
   await getPatient(professionalId, patientId);
   if (!bytes.length || bytes.length > MAX_BYTES) throw new UserError("El archivo debe pesar como máximo 10 MB.");
   const mimeType = sniff(bytes);
   if (!mimeType) throw new UserError("Solo se admiten PDF, JPG, PNG y WEBP.");
+  if (imageOnly && !mimeType.startsWith("image/")) throw new UserError("La foto debe ser JPG, PNG o WEBP.");
   const path = randomUUID(); // el nombre del usuario nunca forma parte de la ruta
   await mkdir(root(), { recursive: true });
   await writeFile(join(root(), path), bytes);
@@ -50,7 +51,21 @@ export async function openFile(professionalId: string, id: string) {
 }
 
 export async function deleteFile(professionalId: string, id: string) {
-  const file = await owned(professionalId, id);
+  await owned(professionalId, id);
+  await removeFile(id);
+}
+
+// Sin comprobar dueño: solo para quien ya lo ha comprobado.
+export async function removeFile(id: string) {
+  const file = await db.storedFile.findUnique({ where: { id } });
+  if (!file) return;
   await db.storedFile.delete({ where: { id } });
   await rm(join(root(), file.path), { force: true });
+}
+
+// El paciente solo abre sus fotos del diario y los adjuntos de su conversación.
+export async function openPatientFile(patientId: string, id: string) {
+  const file = await db.storedFile.findFirst({ where: { id, patientId, category: { in: ["DIARY_PHOTO", "MESSAGE_ATTACHMENT"] } } });
+  if (!file) throw new NotFound();
+  return { ...file, bytes: await readFile(join(root(), file.path)) };
 }

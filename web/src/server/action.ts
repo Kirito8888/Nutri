@@ -8,7 +8,7 @@ export async function run(form: FormData, work: () => Promise<FormState | void>)
   try {
     return (await work()) ?? undefined;
   } catch (e) {
-    const values = Object.fromEntries([...form].filter(([k, v]) => typeof v === "string" && !k.startsWith("$") && k !== "password") as [string, string][]);
+    const values = Object.fromEntries([...form].filter(([k, v]) => typeof v === "string" && !k.startsWith("$") && k !== "password" && k !== "next") as [string, string][]);
     if (e instanceof UserError) return { error: e.message, values };
     if (e instanceof z.ZodError) return { error: e.issues[0]?.message ?? "Revisa los datos.", values };
     if (e instanceof NotFound) return { error: "No se ha encontrado.", values };

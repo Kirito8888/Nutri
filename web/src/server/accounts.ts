@@ -51,3 +51,12 @@ export async function acceptInvite(token: string, password: string) {
     return user;
   });
 }
+
+export async function changePassword(userId: string, current: string, next: string) {
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
+  if (!(await verifyPassword(current, user.passwordHash))) throw new UserError("La contraseña actual no es correcta.");
+  if (next.length < 10 || next.length > 200) throw new UserError("La contraseña nueva necesita al menos 10 caracteres.");
+  await db.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(next) } });
+  // Cierra las demás sesiones; quien llama abre una nueva.
+  await db.session.deleteMany({ where: { userId } });
+}

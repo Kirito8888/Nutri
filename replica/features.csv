@@ -88,30 +88,30 @@ Enlace de Google Meet o Zoom en la cita,videollamada,should,yes,partial,S14; enl
 Videollamada propia con chat y pantalla compartida,videollamada,could,yes,no,S41
 Notas de consulta con IA a partir de la transcripción,videollamada,could,yes,no,S27; requiere consentimiento y revisión legal
 Acciones rápidas de la IA a mediciones y objetivos,videollamada,could,yes,no,S27; siempre con confirmación
-Calendario de cumplimiento por colores,seguimiento,must,yes,partial,S24; sin comidas con cambios ni fotos
-Detalle de actividad con fotos notas y me gusta,seguimiento,must,yes,no,S24
-Ingesta registrada frente a objetivos,seguimiento,must,yes,partial,S24; lista de comidas del día; sin totales frente a objetivo
+Calendario de cumplimiento por colores,seguimiento,must,yes,yes,S24; hito 5
+Detalle de actividad con fotos notas y me gusta,seguimiento,must,yes,yes,"S24; hito 5; foto, comentario del paciente y me gusta; sin responder en la propia comida"
+Ingesta registrada frente a objetivos,seguimiento,must,yes,yes,S24; hito 5; energía y macros del día
 Seguimiento global de todos los pacientes,seguimiento,should,yes,no,S29
 Invitar al paciente por email o contraseña temporal,entrega,must,yes,partial,S26; enlace de 48 h; enlace de 48 h en bandeja local; sin contraseña temporal
 Invitar al paciente por SMS,entrega,could,yes,no,S26; solo en algunos países
 Permisos por paciente en la app,entrega,must,yes,no,S26; diario peso chat citas nutrición y valoración
 Enviar el plan por email,entrega,must,yes,no,S26
-Chat con archivos,mensajes,must,yes,no,S28 S56
+Chat con archivos,mensajes,must,yes,yes,S28 S56; hito 5; sin tiempo real: se ve al recargar
 Archivar conversaciones,mensajes,should,yes,no,S28
 Mensaje a un grupo por etiqueta,mensajes,could,yes,no,S28
 App: inicio con comidas agua actividad y próxima cita,app paciente,must,yes,partial,S47; comidas del día y próxima cita; sin agua ni actividad
 App: plan alimentario por día,app paciente,must,yes,yes,S50; hito 3
 App: recetas,app paciente,must,yes,partial,S51; solo las del plan publicado; sin buscador
-App: diario con según plan editar u omitir,app paciente,must,yes,partial,"S48 S49; según plan, omitir y deshacer; sin editar"
-App: foto y comentario por comida,app paciente,must,yes,no,S49
-App: etiquetas de cumplimiento por comida,app paciente,should,yes,no,S49; umbral del 10%
-App: rachas de registro,app paciente,could,yes,no,S48
+App: diario con según plan editar u omitir,app paciente,must,yes,yes,S48 S49; hito 5; también días anteriores (7) y comidas fuera del plan
+App: foto y comentario por comida,app paciente,must,yes,yes,S49; hito 5
+App: etiquetas de cumplimiento por comida,app paciente,should,yes,partial,"S49; más o menos proteína, hidratos o grasas; sin energía"
+App: rachas de registro,app paciente,could,yes,yes,S48; hito 5
 App: registrar agua,app paciente,should,yes,no,S54
 App: registrar actividad física,app paciente,should,yes,no,S54
 App: sincronizar Apple Health y Google Fit,app paciente,could,yes,no,S54; exige app nativa
-App: mediciones con gráfica y distancia al objetivo,app paciente,must,yes,no,S53
-App: registrar peso,app paciente,must,yes,no,S53; único dato que introduce el paciente
-App: recomendaciones y objetivos marcables,app paciente,must,yes,partial,S52; se leen en Mi plan; no se marcan
+App: mediciones con gráfica y distancia al objetivo,app paciente,must,yes,yes,S53; hito 5
+App: registrar peso,app paciente,must,yes,yes,S53; hito 5; el paciente puede borrar los suyos
+App: recomendaciones y objetivos marcables,app paciente,must,yes,yes,S52; hito 5
 App: lista de la compra automática hasta 5 semanas,app paciente,should,yes,no,S55
 App: lista de la compra manual,app paciente,could,yes,no,S55
 App: notificaciones de comidas agua y mensajes,app paciente,should,yes,no,S58

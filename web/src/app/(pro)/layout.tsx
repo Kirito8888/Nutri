@@ -1,16 +1,19 @@
-import { Apple, ArrowLeftRight, CalendarDays, ChefHat, Copy, Home, LogOut, Users } from "lucide-react";
+import { Apple, ArrowLeftRight, CalendarDays, ChefHat, Copy, Home, LogOut, MessageCircle, Users } from "lucide-react";
 import { IconButton } from "@/components/ui/button";
+import { unreadForProfessional } from "@/server/messages";
 import { requireProfessional } from "@/server/session";
 import { logout } from "../(acceso)/actions";
 import { ProRail } from "./rail";
 
 export default async function ProLayout({ children }: { children: React.ReactNode }) {
   const pro = await requireProfessional();
+  const unread = await unreadForProfessional(pro.id);
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <ProRail icons={{
+      <ProRail unread={unread} icons={{
         inicio: <Home aria-hidden className="size-5" />,
         agenda: <CalendarDays aria-hidden className="size-5" />,
+        mensajes: <MessageCircle aria-hidden className="size-5" />,
         pacientes: <Users aria-hidden className="size-5" />,
         alimentos: <Apple aria-hidden className="size-5" />,
         recetas: <ChefHat aria-hidden className="size-5" />,

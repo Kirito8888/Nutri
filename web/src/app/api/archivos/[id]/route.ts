@@ -1,12 +1,14 @@
 import { NotFound } from "@/server/errors";
-import { openFile } from "@/server/files";
+import { openFile, openPatientFile } from "@/server/files";
 import { currentUser } from "@/server/session";
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
-  if (!user?.professional) return new Response(null, { status: 401 });
+  if (!user?.professional && !user?.patient) return new Response(null, { status: 401 });
+  if (user.patient?.archivedAt) return new Response(null, { status: 401 });
   try {
-    const file = await openFile(user.professional.id, (await params).id);
+    const { id } = await params;
+    const file = user.professional ? await openFile(user.professional.id, id) : await openPatientFile(user.patient!.id, id);
     return new Response(new Uint8Array(file.bytes), {
       headers: {
         "Content-Type": file.mimeType,
