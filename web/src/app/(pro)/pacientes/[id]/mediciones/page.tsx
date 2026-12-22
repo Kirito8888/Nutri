@@ -1,46 +1,97 @@
 import { Ruler } from "lucide-react";
 import { ActionForm } from "@/components/action-form";
-import { Input } from "@/components/ui/field";
-import { Card, EmptyState } from "@/components/ui/surface";
+import { ConfirmDelete } from "@/components/confirm-button";
+import { TrendChart } from "@/components/trend-chart";
+import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
+import { Card, CollapsibleCard, EmptyState } from "@/components/ui/surface";
 import { formatDay, today } from "@/lib/dates";
 import { bmi, bmiCategory } from "@/lib/nutrition/equations";
+import { GROUP_LABELS } from "@/lib/measurement-types";
 import { num } from "@/lib/text";
-import { listMeasurements } from "@/server/measurements";
-import { addMeasurements } from "../../../actions";
+import { listGoals } from "@/server/goals";
+import { listMeasurements, listTypes } from "@/server/measurements";
+import { addMeasurements, completeGoal, createGoal, removeMeasurement } from "../../../actions";
 import { loadPatient } from "../load";
 
 export default async function MeasurementsPage({ params }: { params: Promise<{ id: string }> }) {
   const { pro, patient } = await loadPatient(params);
-  const list = await listMeasurements(pro.id, patient.id);
+  const [list, types, goals] = await Promise.all([listMeasurements(pro.id, patient.id), listTypes(), listGoals(pro.id, patient.id)]);
   const weight = list.find((m) => m.typeCode === "weight")?.value;
   const height = list.find((m) => m.typeCode === "height")?.value;
   const value = weight && height ? bmi(weight, height) : null;
+  const measured = types.filter((t) => list.some((m) => m.typeCode === t.code));
+
   return (
     <>
       <Card title="Registrar">
         <ActionForm action={addMeasurements.bind(null, patient.id)} submit="Registrar medidas">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Input label="Fecha" name="measuredOn" type="date" defaultValue={today()} max={today()} required />
-            <Input label="Peso" name="weight" unit="kg" inputMode="decimal" />
-            <Input label="Altura" name="height" unit="cm" inputMode="decimal" />
-          </div>
+          <Input label="Fecha" name="measuredOn" type="date" defaultValue={today()} max={today()} required />
+          {Object.entries(GROUP_LABELS).map(([group, title]) => (
+            <CollapsibleCard key={group} title={title} defaultOpen={group === "BASIC"}>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {types.filter((t) => t.group === group).map((t) => <Input key={t.code} label={t.name} name={t.code} unit={t.unit} inputMode="decimal" />)}
+              </div>
+            </CollapsibleCard>
+          ))}
         </ActionForm>
       </Card>
-      <Card title="Historial">
-        {value !== null && <p className="mb-4">IMC <strong>{num.format(value)}</strong> · {bmiCategory(value)}</p>}
-        {list.length ? (
-          <ul className="divide-y divide-border">
-            {list.map((m) => (
-              <li key={m.id} className="flex justify-between gap-3 py-2">
-                <span>{m.type.name}<span className="block text-text-muted">{formatDay(m.measuredOn)}</span></span>
-                <span className="font-semibold tabular-nums">{num.format(m.value)} {m.type.unit}</span>
+
+      <Card title="Objetivos">
+        {goals.length > 0 && (
+          <ul className="mb-4 divide-y divide-border">
+            {goals.map((g) => (
+              <li key={g.id} className="flex items-center justify-between gap-3 py-2">
+                <div className="min-w-0">
+                  <span className={g.completedAt ? "break-words text-text-muted line-through" : "font-semibold break-words"}>{g.title}</span>
+                  <p className="text-text-muted">
+                    {[g.type && g.targetValue !== null && `${g.type.name}: ${num.format(g.targetValue)} ${g.type.unit}`, g.dueOn && `antes del ${formatDay(g.dueOn)}`, g.completedAt && "cumplido"].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
+                <form action={completeGoal.bind(null, g.id)}>
+                  <Button type="submit" size="sm" variant="secondary" aria-label={`${g.completedAt ? "Reabrir" : "Marcar cumplido"}: ${g.title}`}>{g.completedAt ? "Reabrir" : "Marcar cumplido"}</Button>
+                </form>
               </li>
             ))}
           </ul>
-        ) : (
-          <EmptyState icon={<Ruler className="size-8" />} title="Sin medidas todavía" hint="Con el peso y la altura se puede calcular la energía." />
         )}
+        <ActionForm action={createGoal.bind(null, patient.id)} submit="Añadir objetivo" variant="secondary">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="Objetivo" name="title" maxLength={200} required />
+            <Input label="Fecha límite" name="dueOn" type="date" />
+            <Select label="Medida (opcional)" name="typeCode" defaultValue="">
+              <option value="">Sin medida</option>
+              {types.map((t) => <option key={t.code} value={t.code}>{t.name} ({t.unit})</option>)}
+            </Select>
+            <Input label="Valor a alcanzar" name="targetValue" inputMode="decimal" />
+          </div>
+        </ActionForm>
       </Card>
+
+      {value !== null && <Card><p>IMC <strong>{num.format(value)}</strong> · {bmiCategory(value)}</p></Card>}
+
+      {!measured.length && <EmptyState icon={<Ruler className="size-8" />} title="Sin medidas todavía" hint="Con el peso y la altura se puede calcular la energía." />}
+
+      {measured.map((t) => {
+        const rows = list.filter((m) => m.typeCode === t.code); // más reciente primero
+        const target = goals.find((g) => g.typeCode === t.code && !g.completedAt && g.targetValue !== null)?.targetValue ?? undefined;
+        const change = rows.length > 1 ? rows[0]!.value - rows[rows.length - 1]!.value : null;
+        return (
+          <CollapsibleCard key={t.code} defaultOpen={t.code === "weight"}
+            title={`${t.name}: ${num.format(rows[0]!.value)} ${t.unit}${change === null ? "" : ` (${change > 0 ? "+" : ""}${num.format(change)} desde el inicio)`}`}>
+            {rows.length > 1 && <TrendChart title={t.name} unit={t.unit} target={target} points={[...rows].reverse().map((m) => ({ day: m.measuredOn, label: formatDay(m.measuredOn), value: m.value }))} />}
+            <ul className="divide-y divide-border">
+              {rows.map((m) => (
+                <li key={m.id} className="flex items-center gap-3 py-1">
+                  <span className="flex-1">{formatDay(m.measuredOn)}</span>
+                  <span className="font-semibold tabular-nums">{num.format(m.value)} {m.type.unit}</span>
+                  <ConfirmDelete label={`Borrar ${t.name.toLowerCase()} del ${formatDay(m.measuredOn)}`} action={removeMeasurement.bind(null, m.id)} />
+                </li>
+              ))}
+            </ul>
+          </CollapsibleCard>
+        );
+      })}
     </>
   );
 }

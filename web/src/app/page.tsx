@@ -3,5 +3,5 @@ import { currentUser } from "@/server/session";
 
 export default async function Home() {
   const user = await currentUser();
-  redirect(!user ? "/entrar" : user.role === "PATIENT" ? "/mi" : "/pacientes");
+  redirect(!user ? "/entrar" : user.role === "PATIENT" ? "/mi" : "/inicio");
 }

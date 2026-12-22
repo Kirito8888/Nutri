@@ -29,3 +29,19 @@ Recorrido probado en el navegador: entrar → crear paciente → peso y altura �
 
 ## Lo que costó más de lo previsto
 - La búsqueda de alimentos necesitó una ruta propia (`/api/alimentos`) para escribir y elegir sin recargar.
+
+## 2026-12-22 · Hito 2 (consulta)
+
+| pantalla | estado | qué falta |
+| --- | --- | --- |
+| S12 inicio | parcial | próxima cita y conversaciones llegan con los hitos 4 y 5 |
+| S18 información | hecha | informe PDF y embarazo (recomendables); editar datos personales |
+| S19 mediciones | hecha | informe PDF, composición por pliegues, elegir qué medidas se usan |
+| S45 formulario previo | hecha | elegir las preguntas (llega con ajustes, hito 6) |
+
+Probado en el navegador: notas y cierre de consulta, historia, subida y descarga de un PDF ficticio, formulario respondido desde su enlace, medidas en dos fechas con objetivo y gráfica, inicio y ancho de móvil.
+
+- Los archivos se guardan sin cifrar en `web/storage/`. Se descargan siempre como adjunto.
+- El formulario no tiene límite de intentos; el enlace es aleatorio y de un solo uso.
+- Los límites de cada medida solo frenan errores al teclear: no son rangos clínicos.
+- Corregido: el aviso de guardado se perdía al recargar el formulario (historia y planificación).

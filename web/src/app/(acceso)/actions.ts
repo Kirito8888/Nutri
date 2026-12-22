@@ -14,7 +14,7 @@ export async function register(_: FormState, form: FormData) {
     const input = parse(z.object({ name: z.string().trim().min(2, "Escribe tu nombre.").max(120), email, password }), form);
     const user = await registerProfessional(input);
     await createSession(user.id);
-    redirect("/pacientes");
+    redirect("/inicio");
   });
 }
 
@@ -23,7 +23,7 @@ export async function login(_: FormState, form: FormData) {
     const input = parse(z.object({ email, password: z.string().min(1, "Escribe la contraseña.").max(200) }), form);
     const user = await checkCredentials(input.email, input.password);
     await createSession(user.id);
-    redirect(user.role === "PATIENT" ? "/mi" : "/pacientes");
+    redirect(user.role === "PATIENT" ? "/mi" : "/inicio");
   });
 }
 

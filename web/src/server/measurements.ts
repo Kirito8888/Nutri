@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { UserError } from "./errors";
+import { NotFound, UserError } from "./errors";
 import { getPatient } from "./patients";
 import { today } from "@/lib/dates";
 
@@ -26,4 +26,13 @@ export async function latest(professionalId: string, patientId: string) {
   const all = await listMeasurements(professionalId, patientId);
   const pick = (code: string) => all.find((m) => m.typeCode === code)?.value;
   return { weight: pick("weight"), height: pick("height") };
+}
+
+export function listTypes() {
+  return db.measurementType.findMany({ orderBy: { sortOrder: "asc" } });
+}
+
+export async function deleteMeasurement(professionalId: string, id: string) {
+  const gone = await db.measurement.deleteMany({ where: { id, patient: { professionalId } } });
+  if (!gone.count) throw new NotFound();
 }

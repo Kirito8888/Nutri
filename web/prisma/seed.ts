@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { db } from "../src/server/db";
 import { registerProfessional } from "../src/server/accounts";
 import { normalize } from "../src/lib/text";
+import { MEASUREMENT_TYPES } from "../src/lib/measurement-types";
 
 // VALORES DE EJEMPLO: cifras aproximadas por 100 g escritas a mano para probar la
 // aplicación. No proceden de una tabla de composición verificada. No usar en consulta.
@@ -38,8 +39,9 @@ async function main() {
     const [name, group, unit] = nutrients[i]!;
     await db.nutrient.upsert({ where: { code }, update: {}, create: { code, name, group, unit, sortOrder: i } });
   }
-  for (const [code, name, unit, minValue, maxValue] of [["weight", "Peso", "kg", 20, 350], ["height", "Altura", "cm", 40, 250]] as const) {
-    await db.measurementType.upsert({ where: { code }, update: {}, create: { code, name, unit, minValue, maxValue, group: "BASIC" } });
+  for (const [i, [code, name, group, unit, minValue, maxValue]] of MEASUREMENT_TYPES.entries()) {
+    const data = { name, group, unit, minValue, maxValue, sortOrder: i };
+    await db.measurementType.upsert({ where: { code }, update: data, create: { code, ...data } });
   }
   for (const [name, ...values] of FOODS) {
     if (await db.food.findFirst({ where: { professionalId: null, name } })) continue;

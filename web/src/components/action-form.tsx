@@ -39,7 +39,7 @@ export function ActionForm({ action, submit, children, className, variant, size 
       {state?.ok && <Alert tone="success">{state.ok}</Alert>}
       {state?.url && (
         <p className="break-all">
-          Enlace de invitación: <a className="text-accent underline" href={state.url}>{state.url}</a>
+          Enlace: <a className="text-accent underline" href={state.url}>{state.url}</a>
         </p>
       )}
       {children}

@@ -9,23 +9,23 @@ Importación masiva de pacientes,pacientes,should,yes,no,S16
 Estadísticas de pacientes nuevos por género y edad,pacientes,could,yes,no,S16
 Exportar datos de pacientes a CSV por email,pacientes,must,yes,no,S39; portabilidad y RGPD
 Perfil de paciente con pestañas de consulta,consulta,must,yes,partial,S18-S26; 6 pestañas en versión mínima
-Iniciar y finalizar una consulta,consulta,must,yes,no,S18 S26; icono de bandera
-Notas por consulta con fecha,consulta,must,yes,no,S26
-Motivo expectativas y objetivos clínicos,historial clínico,must,yes,no,S18
-Historia de hábitos dietética y patológica,historial clínico,must,yes,no,S18; campos exactos por confirmar
-Observaciones fechadas en texto libre,historial clínico,must,yes,no,S18
-Recordatorio alimentario tomado en consulta,historial clínico,should,yes,no,S18
-Archivos del paciente por categoría,historial clínico,must,yes,no,S18; solo los ve el profesional
-Formulario de evaluación previo por enlace único,historial clínico,must,yes,no,S45; rellena la pestaña Información; un solo envío
+Iniciar y finalizar una consulta,consulta,must,yes,yes,S18 S26; icono de bandera; hito 2
+Notas por consulta con fecha,consulta,must,yes,yes,S26; hito 2; en la pestaña Información
+Motivo expectativas y objetivos clínicos,historial clínico,must,yes,yes,S18; hito 2
+Historia de hábitos dietética y patológica,historial clínico,must,yes,yes,S18; campos exactos por confirmar; hito 2; campos propios de texto libre
+Observaciones fechadas en texto libre,historial clínico,must,yes,yes,S18; hito 2
+Recordatorio alimentario tomado en consulta,historial clínico,should,yes,partial,S18; un campo de texto
+Archivos del paciente por categoría,historial clínico,must,yes,yes,S18; solo los ve el profesional; hito 2; PDF e imagen hasta 10 MB
+Formulario de evaluación previo por enlace único,historial clínico,must,yes,yes,S45; rellena la pestaña Información; un solo envío; hito 2; enlace de 14 días
 Elegir qué preguntas muestra el formulario,historial clínico,should,yes,no,S36; el original no admite preguntas propias
 Informe PDF de la información del paciente,historial clínico,should,yes,no,S18; guardar en archivos o imprimir
 Historial de embarazo y cálculo de trimestre,historial clínico,should,yes,no,S18; a partir de la última regla
-Registrar mediciones individuales o en lote,mediciones,must,yes,partial,S19; solo peso y altura
+Registrar mediciones individuales o en lote,mediciones,must,yes,yes,S19; solo peso y altura; hito 2; 21 medidas y alta en lote
 Elegir qué mediciones se usan,mediciones,should,yes,no,S36; catálogo muy amplio
-Histórico y gráfica por medición,mediciones,must,yes,no,S19
-Parámetros de analítica de sangre,mediciones,should,yes,no,S19
+Histórico y gráfica por medición,mediciones,must,yes,yes,S19; hito 2
+Parámetros de analítica de sangre,mediciones,should,yes,yes,S19; hito 2; sin rangos de referencia
 Composición corporal con ecuaciones predictivas,mediciones,should,yes,no,S19; pliegues
-Objetivos por medición con fecha límite,mediciones,must,yes,no,S18 S19
+Objetivos por medición con fecha límite,mediciones,must,yes,yes,S18 S19; hito 2
 Informe PDF de mediciones,mediciones,should,yes,no,S19
 Importar CSV de InBody,mediciones,could,yes,no,S19
 Integración con básculas InBody y AKERN,mediciones,could,yes,skip,requiere hardware y acuerdos con los fabricantes

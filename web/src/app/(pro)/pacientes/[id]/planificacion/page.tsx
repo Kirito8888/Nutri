@@ -26,7 +26,7 @@ export default async function EnergyPage({ params }: { params: Promise<{ id: str
     <>
       <Card title="Calcular">
         <p className="mb-4 text-text-muted">Con {num.format(weight)} kg y {num.format(height)} cm. Son estimaciones: ajústalas según tu criterio.</p>
-        <ActionForm action={saveEnergy.bind(null, patient.id)} submit="Calcular y guardar" key={plan?.id ?? "new"}>
+        <ActionForm action={saveEnergy.bind(null, patient.id)} submit="Calcular y guardar">
           <div className="grid gap-4 sm:grid-cols-3">
             <Select label="Ecuación" name="equation" defaultValue={plan?.bmrEquation ?? "mifflin"}>
               {Object.entries(bmrEquations).map(([k, e]) => <option key={k} value={k}>{e.label}</option>)}

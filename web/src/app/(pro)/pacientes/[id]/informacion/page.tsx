@@ -1,16 +1,135 @@
-import { Card } from "@/components/ui/surface";
+import { Download } from "lucide-react";
+import { ActionForm } from "@/components/action-form";
+import { ConfirmDelete } from "@/components/confirm-button";
+import { FileUpload } from "@/components/file-upload";
+import { Button } from "@/components/ui/button";
+import { Input, Textarea } from "@/components/ui/field";
+import { Alert, Card, CollapsibleCard } from "@/components/ui/surface";
+import { CLINICAL_SECTIONS, FIELD_MAX } from "@/lib/clinical";
+import { formatDay, today } from "@/lib/dates";
+import { num } from "@/lib/text";
+import { getRecord, listForms, listObservations } from "@/server/clinical";
+import { listConsultations } from "@/server/consultations";
+import { listFiles } from "@/server/files";
+import { observe, openConsultation, removeFile, removeObservation, saveClinical, sendForm, writeConsultation } from "../../../actions";
 import { loadPatient } from "../load";
 
+const CATEGORIES = { BLOOD_TEST: "Analítica", REPORT: "Informe", PROGRESS_PHOTO: "Foto de evolución", MEAL_PLAN: "Plan anterior", OTHER: "Otro" };
+
 export default async function InfoPage({ params }: { params: Promise<{ id: string }> }) {
-  const { patient } = await loadPatient(params);
+  const { pro, patient } = await loadPatient(params);
+  const [record, observations, forms, files, consultations] = await Promise.all([
+    getRecord(pro.id, patient.id),
+    listObservations(pro.id, patient.id),
+    listForms(pro.id, patient.id),
+    listFiles(pro.id, patient.id),
+    listConsultations(pro.id, patient.id),
+  ]);
+  const current = consultations.find((c) => !c.finishedAt);
+  const past = consultations.filter((c) => c.finishedAt);
+  const answered = forms.find((f) => f.completedAt);
+  const waiting = forms.find((f) => !f.completedAt && f.expiresAt > new Date());
+  const date = (d: Date) => d.toLocaleDateString("es-ES", { timeZone: pro.timezone, dateStyle: "long" });
   const rows = [["Sexo para el cálculo", patient.sex === "FEMALE" ? "Mujer" : "Hombre"], ["País", patient.country], ["Correo", patient.email ?? "Sin correo"], ["Acceso a la app", patient.userId ? "Activo" : "Sin invitar o pendiente"]];
+
   return (
-    <Card title="Datos personales">
-      <dl className="grid gap-4 sm:grid-cols-2">
-        {rows.map(([k, v]) => (
-          <div key={k}><dt className="text-text-muted">{k}</dt><dd className="font-semibold break-words">{v}</dd></div>
-        ))}
-      </dl>
-    </Card>
+    <>
+      <Card title="Consulta">
+        {current ? (
+          <ActionForm key={current.id} action={writeConsultation.bind(null, current.id)} submit="Guardar notas">
+            <Textarea label={`Notas de la consulta del ${date(current.startedAt)}`} name="notes" rows={4} maxLength={5000} defaultValue={current.notes ?? ""} />
+            <Button type="submit" name="finish" value="1" variant="secondary" className="self-start">Guardar y finalizar consulta</Button>
+          </ActionForm>
+        ) : (
+          <form action={openConsultation.bind(null, patient.id)}><Button type="submit">Iniciar consulta</Button></form>
+        )}
+        {past.length > 0 && (
+          <ul className="mt-4 divide-y divide-border border-t border-border">
+            {past.map((c) => (
+              <li key={c.id} className="py-2">
+                <span className="font-semibold">{date(c.startedAt)}</span>
+                <p className="break-words whitespace-pre-wrap text-text-muted">{c.notes ?? "Sin notas."}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <CollapsibleCard title="Datos personales">
+        <dl className="grid gap-4 sm:grid-cols-2">
+          {rows.map(([k, v]) => <div key={k}><dt className="text-text-muted">{k}</dt><dd className="font-semibold break-words">{v}</dd></div>)}
+        </dl>
+      </CollapsibleCard>
+
+      <Card title="Formulario previo">
+        <div className="flex flex-col gap-3">
+          {answered && <Alert tone="success">Respondido el {date(answered.completedAt!)}. Sus respuestas han completado los huecos de la historia.</Alert>}
+          {answered && (
+            <details>
+              <summary className="text-accent">Ver las respuestas originales</summary>
+              <dl className="mt-2 flex flex-col gap-2">
+                {CLINICAL_SECTIONS.flatMap((s) => [...s.fields]).map((f) => {
+                  const value = (answered.answers as Record<string, string | null>)[f.key];
+                  return value && <div key={f.key}><dt className="text-text-muted">{f.label}</dt><dd className="break-words whitespace-pre-wrap">{value}</dd></div>;
+                })}
+              </dl>
+            </details>
+          )}
+          {waiting && <p className="text-text-muted">Hay un enlace pendiente de respuesta. Crear otro anula el anterior.</p>}
+          <ActionForm action={sendForm.bind(null, patient.id)} submit="Crear enlace del formulario" variant="secondary" />
+        </div>
+      </Card>
+
+      <Card title="Historia clínica">
+        {record?.filledBy === "PATIENT" && <p className="mb-3"><Alert>Estos datos los ha rellenado el paciente.</Alert></p>}
+        <ActionForm action={saveClinical.bind(null, patient.id)} submit="Guardar historia">
+          {CLINICAL_SECTIONS.map((section, i) => (
+            <CollapsibleCard key={section.title} title={section.title} defaultOpen={i === 0}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {section.fields.map((f) => <Textarea key={f.key} label={f.label} name={f.key} maxLength={FIELD_MAX} defaultValue={record?.[f.key] ?? ""} />)}
+              </div>
+            </CollapsibleCard>
+          ))}
+        </ActionForm>
+      </Card>
+
+      <Card title="Observaciones">
+        <ActionForm action={observe.bind(null, patient.id)} submit="Añadir observación" variant="secondary">
+          <Input label="Fecha" name="observedOn" type="date" defaultValue={today()} max={today()} required />
+          <Textarea label="Observación" name="body" maxLength={FIELD_MAX} required />
+        </ActionForm>
+        {observations.length > 0 && (
+          <ul className="mt-4 divide-y divide-border">
+            {observations.map((o) => (
+              <li key={o.id} className="flex items-start gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <span className="font-semibold">{formatDay(o.observedOn)}</span>
+                  <p className="break-words whitespace-pre-wrap">{o.body}</p>
+                </div>
+                <ConfirmDelete label={`Borrar observación del ${formatDay(o.observedOn)}`} action={removeObservation.bind(null, o.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card title="Archivos">
+        <p className="mb-3 text-text-muted">Solo los ves tú. En esta versión local, sube únicamente documentos ficticios.</p>
+        <FileUpload patientId={patient.id} categories={CATEGORIES} />
+        {files.length > 0 && (
+          <ul className="mt-4 divide-y divide-border">
+            {files.map((f) => (
+              <li key={f.id} className="flex items-center gap-3 py-2">
+                <a href={`/api/archivos/${f.id}`} className="flex min-w-0 flex-1 items-center gap-2 hover:text-accent">
+                  <Download aria-hidden className="size-4 shrink-0" />
+                  <span className="min-w-0 break-all">{f.name}<span className="block text-text-muted">{CATEGORIES[f.category as keyof typeof CATEGORIES]} · {num.format(f.sizeBytes / 1024)} KB · {date(f.createdAt)}</span></span>
+                </a>
+                <ConfirmDelete label={`Borrar el archivo ${f.name}`} action={removeFile.bind(null, f.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
   );
 }
