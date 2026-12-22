@@ -22,7 +22,7 @@ mano en el navegador integrado y las reglas de datos están en `web/tests/` (Vit
 | F04-E1 | | falta el sexo; hora recién ocupada | aviso claro |
 | F05-H1 | consulta | empezar desde la cita | bien |
 | F06-H1 | mediciones | registrar, coma decimal, valor imposible | bien |
-| F07-H1 | necesidades | pantalla sin datos de peso y altura | bien (no se recalculó la energía) |
+| F07-H1 | necesidades | pantalla sin peso ni altura | avisa; el cálculo no se repitió en el navegador |
 | F08-H1 | plan | buscar alimento y receta, añadir, publicar | bien |
 | F08-N1 | | publicar vacío; 150 raciones | rechazado |
 | F09-H1 | catálogo | crear alimento, receta, plantilla y lista | bien |
@@ -41,7 +41,7 @@ mano en el navegador integrado y las reglas de datos están en `web/tests/` (Vit
 | X-2 | | probar contraseñas sin fin | BUG-001 |
 | X-3 | acceso cruzado | paciente en pantallas del profesional y en la exportación | bloqueado |
 | X-4 | direcciones | identificadores inexistentes y parámetros basura, sin errores 500 | BUG-003 |
-| X-5 | barrido | 47 direcciones: desbordes, campos sin etiqueta, botones sin nombre, ids repetidos | BUG-007 |
+| X-5 | barrido | 45 direcciones: desbordes, campos sin etiqueta, botones sin nombre, ids repetidos | BUG-007 |
 | X-6 | paciente archivado | intentar entrar | BUG-006 |
 | X-7 | teclado | entrar como paciente solo con teclado, foco visible | bien |
 
