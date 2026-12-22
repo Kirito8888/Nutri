@@ -47,11 +47,13 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
       </Card>
       {active && (
         <Card title="Cambiar la cita">
-          <ActionForm key={a.startAt.toISOString()} action={saveAppointment.bind(null, a.id)} submit="Guardar cambios">
+          <ActionForm action={saveAppointment.bind(null, a.id)} submit="Guardar cambios">
+            <div key={a.startAt.toISOString()} className="flex flex-col gap-4">
             <VisitFields services={services} values={{
               day: start.day, time: formatTime(start.min), duration: (a.endAt.getTime() - a.startAt.getTime()) / 6e4,
               serviceId: a.serviceId, notes: a.notes, videoUrl: a.videoUrl,
             }} />
+            </div>
           </ActionForm>
         </Card>
       )}

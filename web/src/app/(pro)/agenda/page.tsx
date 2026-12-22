@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { cn } from "@/components/ui/cn";
 import { Badge, Card } from "@/components/ui/surface";
-import { addDays, formatDay, formatTime, today, zonedParts } from "@/lib/dates";
+import { addDays, formatDay, formatTime, today, zonedParts, isDay } from "@/lib/dates";
 import { calendar, pendingRequests, STATUS_LABEL } from "@/server/agenda";
 import { requireProfessional } from "@/server/session";
 import { dropEvent } from "../agenda-actions";
@@ -22,7 +22,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   const query = await searchParams;
   const view = (query.vista && query.vista in VIEWS ? query.vista : "semana") as keyof typeof VIEWS;
   const now = today(pro.timezone);
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(query.dia ?? "") && !Number.isNaN(noon(query.dia!).getTime()) ? query.dia! : now;
+  const day = isDay(query.dia) ? query.dia : now;
 
   const month = day.slice(0, 7);
   const first = view === "dia" ? day : view === "semana" ? addDays(day, 1 - weekdayOf(day)) : addDays(`${month}-01`, 1 - weekdayOf(`${month}-01`));

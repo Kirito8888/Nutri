@@ -2,11 +2,13 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { isDay } from "@/lib/dates";
 import { checkCredentials, registerProfessional, requestReset, resetPassword } from "@/server/accounts";
 import { db } from "@/server/db";
 import { NotFound, UserError } from "@/server/errors";
 import { exportCsv } from "@/server/export";
 import { saveFile } from "@/server/files";
+import { hashPassword } from "@/server/password";
 import { archivePatient, createPatient, deletePatient, listArchived, listPatients, restorePatient, setPermissions, updatePatient } from "@/server/patients";
 import { saveFormQuestions, saveProfile } from "@/server/settings";
 
@@ -123,5 +125,30 @@ describe("exportar y ajustes", () => {
     await saveProfile(me, { name: " P ", timezone: "Europe/Madrid", phone: " " });
     expect(await db.professional.findUniqueOrThrow({ where: { id: me } })).toMatchObject({ name: "P", phone: null });
     await expect(saveFormQuestions(me, [])).rejects.toThrow(UserError);
+  });
+});
+
+describe("auditoría", () => {
+  it("frena los intentos de entrada repetidos y se olvida al acertar", async () => {
+    const password = randomUUID();
+    await registerProfessional({ name: "f", email: "fuerza@nutri.test", password });
+    for (let i = 0; i < 9; i++) await expect(checkCredentials("fuerza@nutri.test", "no")).rejects.toThrow("incorrectos");
+    await checkCredentials("fuerza@nutri.test", password);
+    for (let i = 0; i < 10; i++) await expect(checkCredentials("fuerza@nutri.test", "no")).rejects.toThrow("incorrectos");
+    await expect(checkCredentials("fuerza@nutri.test", password)).rejects.toThrow("Demasiados");
+  });
+
+  it("dice a un paciente archivado que su acceso está desactivado", async () => {
+    const password = randomUUID();
+    const patient = await createPatient(me, { ...data, email: "baja@nutri.test" });
+    const user = await db.user.create({ data: { email: "baja@nutri.test", passwordHash: await hashPassword(password), role: "PATIENT" } });
+    await db.patient.update({ where: { id: patient.id }, data: { userId: user.id } });
+    await archivePatient(me, patient.id);
+    await expect(checkCredentials("baja@nutri.test", password)).rejects.toThrow("desactivado");
+  });
+
+  it("no acepta fechas que no existen", () => {
+    expect(["2026-02-28", "2028-02-29"].every(isDay)).toBe(true);
+    expect(["2026-02-29", "2026-02-31", "2026-13-01", "abc", "", undefined].some(isDay)).toBe(false);
   });
 });

@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { PhotoInput } from "@/components/photo-input";
 import { Input, Textarea } from "@/components/ui/field";
 import { Card } from "@/components/ui/surface";
-import { formatDay, today } from "@/lib/dates";
+import { formatDay, today, isDay } from "@/lib/dates";
 import { loggable } from "@/server/diary";
 import { requirePatient } from "@/server/session";
 import { saveDiaryMeal } from "../../../actions";
@@ -15,7 +15,7 @@ export const metadata = { title: "Comida fuera del plan · Nutri" };
 export default async function ExtraMealPage({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
   const patient = await requirePatient();
   const day = (await searchParams).dia ?? today();
-  if (!patient.canLogDiary || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !loggable(day)) notFound();
+  if (!patient.canLogDiary || !isDay(day) || !loggable(day)) notFound();
   // El identificador nace con la pantalla: un doble toque no duplica la comida.
   const mealId = `extra:${randomUUID()}`;
   return (

@@ -7,7 +7,7 @@ import { PhotoInput } from "@/components/photo-input";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { Card } from "@/components/ui/surface";
-import { formatDay, formatTime, today } from "@/lib/dates";
+import { formatDay, formatTime, today, isDay } from "@/lib/dates";
 import { num } from "@/lib/text";
 import { loggable, mealsOn, plannedMeals } from "@/server/diary";
 import { requirePatient } from "@/server/session";
@@ -19,7 +19,7 @@ export default async function DiaryMealPage({ params, searchParams }: { params: 
   const patient = await requirePatient();
   const mealId = (await params).comida.replace(/^x-/, "extra:");
   const day = (await searchParams).dia ?? today();
-  if (!patient.canLogDiary || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !loggable(day)) notFound();
+  if (!patient.canLogDiary || !isDay(day) || !loggable(day)) notFound();
   const [planned, entries] = await Promise.all([plannedMeals(patient.id, day), mealsOn(patient.id, day)]);
   const meal = planned.find((m) => m.id === mealId);
   const entry = entries.find((e) => e.plannedMealId === mealId);

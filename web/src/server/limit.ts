@@ -10,3 +10,5 @@ export function allow(key: string, max: number, windowMs: number, now = Date.now
   hits.set(key, [...recent, now]);
   return true;
 }
+
+export const forget = (key: string) => void hits.delete(key);

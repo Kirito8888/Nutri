@@ -156,3 +156,7 @@ sin acceso (avisa); archivar, recuperar, borrar con nombre mal y bien. Ajustes a
 
 No comprobado en el navegador: editar los datos de una ficha, envío del plan con acceso, cambiar la contraseña del
 profesional, abrir el CSV en Excel, teclado y lector de pantalla.
+
+## 2026-12-22 · Auditoría
+
+Recorrido en `test-plan.md`; 7 fallos corregidos, en `bugs.md`.

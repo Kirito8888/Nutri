@@ -26,9 +26,11 @@ export default async function HoursPage() {
       <Card title="Reserva en línea">
         {pro.bookingEnabled && !ready && <Alert tone="warning">Para ofrecer huecos hace falta al menos una franja y un servicio visible.</Alert>}
         {pro.bookingEnabled && <p className="my-2">Tu enlace: <a href={url} className="break-all text-accent underline">{url}</a></p>}
-        <ActionForm key={`${pro.bookingEnabled}-${pro.requestTtlHours}`} action={saveBookingSettings} submit="Guardar">
+        <ActionForm action={saveBookingSettings} submit="Guardar">
+          <div key={`${pro.bookingEnabled}-${pro.requestTtlHours}`} className="flex flex-col gap-4">
           <Checkbox label="Aceptar solicitudes de cita desde el enlace" name="enabled" defaultChecked={pro.bookingEnabled} />
           <Input label="Una solicitud sin responder caduca en" name="ttl" type="number" min={1} max={336} unit="horas" defaultValue={pro.requestTtlHours} required />
+          </div>
         </ActionForm>
       </Card>
       <Card title="Horario de trabajo">

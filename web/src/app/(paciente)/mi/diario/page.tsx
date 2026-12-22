@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { DayCell, DayLegend, NutrientMeter } from "@/components/ui/nutrition";
 import { Badge, Card } from "@/components/ui/surface";
-import { formatDay, formatTime, today } from "@/lib/dates";
+import { formatDay, formatTime, isDay, today } from "@/lib/dates";
 import { deviations } from "@/lib/nutrition/compliance";
 import { sum } from "@/lib/nutrition/nutrients";
 import { eatenTotals, loggable, mealsOn, monthDays, plannedMeals, streak } from "@/server/diary";
@@ -17,7 +17,7 @@ const slug = (mealId: string) => mealId.replace("extra:", "x-");
 export default async function DiaryPage({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
   const patient = await requirePatient();
   const { dia } = await searchParams;
-  const selected = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) && !Number.isNaN(Date.parse(dia)) ? dia : today();
+  const selected = isDay(dia) ? dia : today();
   const month = selected.slice(0, 7);
   const [days, entries, planned, run] = await Promise.all([monthDays(patient.id, month), mealsOn(patient.id, selected), plannedMeals(patient.id, selected), streak(patient.id)]);
   const count = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();

@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { allow } from "./limit";
+import { allow, forget } from "./limit";
 import { mail } from "./notify";
 import { UserError } from "./errors";
 import { hashPassword, hashToken, newToken, verifyPassword } from "./password";
@@ -28,8 +28,13 @@ export async function registerProfessional(input: { name: string; email: string;
 }
 
 export async function checkCredentials(email: string, password: string) {
-  const user = await db.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  const address = email.trim().toLowerCase();
+  // Frena a quien va probando contraseñas; al acertar, la cuenta vuelve a cero.
+  if (!allow(`login:${address}`, 10, 15 * 6e4)) throw new UserError("Demasiados intentos. Espera un cuarto de hora o recupera la contraseña.");
+  const user = await db.user.findUnique({ where: { email: address }, include: { patient: true } });
   if (!user || !(await verifyPassword(password, user.passwordHash))) throw new UserError("Correo o contraseña incorrectos.");
+  forget(`login:${address}`);
+  if (user.patient?.archivedAt) throw new UserError("Tu acceso está desactivado. Habla con tu nutricionista.");
   return user;
 }
 
@@ -95,5 +100,6 @@ export async function resetPassword(token: string, password: string) {
     await tx.user.update({ where: { id: found.user.id }, data: { passwordHash } });
     await tx.session.deleteMany({ where: { userId: found.user.id } });
   });
+  forget(`login:${found.user.email}`);
   return found.user;
 }

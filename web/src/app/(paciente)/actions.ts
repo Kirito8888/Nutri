@@ -40,13 +40,14 @@ export async function unmarkMeal(diaryMealId: string) {
 export async function saveDiaryMeal(on: string, mealId: string, lines: number, _: FormState, form: FormData) {
   return act(form, async (patient) => {
     const status = z.enum(["AS_PLANNED", "SKIPPED", "EATEN", "PHOTO_ONLY"]).parse(form.get("status") ?? "EATEN");
-    const grams = (field: string) => (String(form.get(field) ?? "").trim() ? decimal("Gramos", 0, 5000).parse(form.get(field)) : undefined);
+    // Los botones rápidos no miran las cantidades escritas.
+    const grams = (field: string) => (status === "EATEN" && String(form.get(field) ?? "").trim() ? decimal("Gramos", 0, 5000).parse(form.get(field)) : undefined);
     // Los gramos de cada opción viajan en el valor: vacío significa «la cantidad prevista».
     const choices = Array.from({ length: lines }, (_, i) => {
       const [option, planned] = String(form.get(`choice-${i}`)).split(":").map(Number);
       return option === -1 ? { option: 0, grams: 0 } : { option: option!, grams: grams(`grams-${i}`) ?? planned! };
     });
-    const extraGrams = form.getAll("extra").map((v, i) => (String(v).trim() ? decimal("Gramos", 0, 5000).parse(v) : undefined) ?? Number(form.getAll("extraBefore")[i]));
+    const extraGrams = form.getAll("extra").map((v, i) => (status === "EATEN" && String(v).trim() ? decimal("Gramos", 0, 5000).parse(v) : undefined) ?? Number(form.getAll("extraBefore")[i]));
     const time = String(form.get("time") ?? "");
     await diary.saveMeal(patient, {
       day: day.parse(on), mealId: id.parse(mealId), status, choices, extraGrams,

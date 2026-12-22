@@ -42,8 +42,8 @@ export default async function DeliveryPage({ params }: { params: Promise<{ id: s
         <p className="mt-2"><Link href={`/agenda/nueva?paciente=${patient.id}`} className="font-semibold text-accent">Dar una cita</Link></p>
       </Card>
       <Card title="Qué puede hacer en la app">
-        <ActionForm key={String(patient.updatedAt.getTime())} action={savePermissions.bind(null, patient.id)} submit="Guardar permisos">
-          <fieldset>
+        <ActionForm action={savePermissions.bind(null, patient.id)} submit="Guardar permisos">
+          <fieldset key={String(patient.updatedAt.getTime())}>
             <legend className="sr-only">Permisos</legend>
             {Object.entries(PERMISSIONS).map(([key, label]) => <Checkbox key={key} label={label} name="allow" value={key} defaultChecked={patient[key as keyof typeof PERMISSIONS]} />)}
           </fieldset>

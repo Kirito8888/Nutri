@@ -36,3 +36,10 @@ export function zonedToUtc(day: string, min: number, timeZone = DEFAULT_TZ) {
 
 export const formatWhen = (date: Date, timeZone = DEFAULT_TZ) =>
   new Intl.DateTimeFormat("es-ES", { timeZone, weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
+
+// «AAAA-MM-DD» de un día que existe: Date acepta el 31 de febrero y lo convierte en marzo.
+export function isDay(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T12:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}

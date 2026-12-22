@@ -35,8 +35,8 @@ export default async function SettingsPage() {
       </Card>
       <Card title="Formulario previo">
         <p className="mb-3 text-text-muted">Preguntas que verá el paciente en los enlaces que crees a partir de ahora.</p>
-        <ActionForm key={hidden.join()} action={editFormQuestions} submit="Guardar preguntas">
-          <fieldset className="grid sm:grid-cols-2">
+        <ActionForm action={editFormQuestions} submit="Guardar preguntas">
+          <fieldset key={hidden.join()} className="grid sm:grid-cols-2">
             <legend className="sr-only">Preguntas visibles</legend>
             {FORM_QUESTIONS.map((f) => <Checkbox key={f.key} label={f.label} name="question" value={f.key} defaultChecked={!hidden.includes(f.key)} />)}
           </fieldset>
