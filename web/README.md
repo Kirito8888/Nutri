@@ -25,3 +25,10 @@ npm run dist       # genera release/Racio-Setup-<versión>.exe
 - El correo no se envía: las invitaciones y avisos están en el menú Racio → Bandeja de correo.
 - Funciona solo en este equipo: los enlaces de invitación y reserva no sirven desde el móvil de un paciente.
 - Para actualizar, sube `version` en `package.json`, vuelve a ejecutar `npm run dist` e instala encima.
+
+Para publicar una versión, sube una etiqueta `vX.Y.Z`: GitHub Actions genera el instalador y lo deja en Releases.
+
+```powershell
+git tag v1.0.1
+git push origin v1.0.1
+```

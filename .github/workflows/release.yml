@@ -1,0 +1,46 @@
+# Al subir una etiqueta vX.Y.Z: prueba, genera el instalador de Windows y lo publica en Releases.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # La app lleva dentro este mismo node.exe.
+          node-version: "24.13.0"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      # La versión del instalador sale de la etiqueta: v1.2.3 -> 1.2.3
+      - name: Fijar la versión
+        run: npm version $env:GITHUB_REF_NAME.Substring(1) --no-git-tag-version --allow-same-version
+
+      - name: Pruebas
+        run: |
+          npx prisma generate
+          npm test
+
+      - name: Generar el instalador
+        run: npm run dist
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-Item release/Racio-Setup-*.exe).FullName --title "Racio $env:GITHUB_REF_NAME" --generate-notes --verify-tag
