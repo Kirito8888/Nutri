@@ -7,7 +7,9 @@ import { INFO, NUTRIENTS } from "@/lib/nutrition/nutrients";
 import { removeFoodSource } from "@/server/food-import";
 import { decimal, parse, run, type FormState } from "@/server/action";
 import { archiveFood, addMeasure, createFood, removeMeasure, updateFood } from "@/server/foods";
-import { addToList, createList, deleteList, removeFromList } from "@/server/lists";
+import { addToList, createList, deleteList, removeFromList, setListGrams } from "@/server/lists";
+import { saveMealSections } from "@/server/settings";
+import { addStarterTemplates } from "@/server/starter-templates";
 import * as plans from "@/server/plans";
 import { addIngredient, archiveRecipe, removeIngredient, saveRecipe } from "@/server/recipes";
 import { requireProfessional } from "@/server/session";
@@ -51,6 +53,28 @@ export async function addFromList(itemId: string, _: FormState, form: FormData) 
 export async function setQuantity(itemId: string, _: FormState, form: FormData) {
   return act(form, (pro) => plans.setQuantity(pro, itemId, decimal("Cantidad", 0.1, 5000).parse(form.get("quantity")), String(form.get("displayName") ?? "")), "Línea actualizada.");
 }
+export async function changeSection(itemId: string, _: FormState, form: FormData) {
+  return act(form, (pro) => plans.setSection(pro, itemId, String(form.get("section") ?? "")));
+}
+export async function recalc(itemId: string, _: FormState, form: FormData) {
+  return act(form, (pro) => plans.recalculate(pro, itemId, basis.parse(form.get("basis"))), "Alternativas recalculadas.");
+}
+export async function addGroup(mealId: string, _: FormState, form: FormData) {
+  return act(form, (pro) => plans.addGroup(pro, mealId, String(form.get("listId")), decimal("Gramos", 1, 5000).parse(form.get("grams")), basis.parse(form.get("basis"))));
+}
+export async function copyMealFrom(mealId: string, _: FormState, form: FormData) {
+  return act(form, (pro) => plans.importMeal(pro, mealId, String(form.get("sourceMealId"))), "Comida copiada.");
+}
+export const reorderItem = async (id: string, to: number) => tap((pro) => plans.reorderItem(pro, id, Math.trunc(to)));
+export async function addSystemTemplates(_: FormState, form: FormData) {
+  return act(form, (pro) => addStarterTemplates(pro), "Plantillas de ejemplo añadidas.");
+}
+export async function changeListGrams(itemId: string, _: FormState, form: FormData) {
+  return act(form, (pro) => setListGrams(pro, itemId, decimal("Gramos", 1, 5000).parse(form.get("grams"))), "Guardado.");
+}
+export async function editSections(_: FormState, form: FormData) {
+  return act(form, (pro) => saveMealSections(pro, String(form.get("sections") ?? "")), "Secciones guardadas.");
+}
 export const removeOption = async (id: string) => tap((pro) => plans.removeOption(pro, id));
 export const removeItem = async (id: string) => tap((pro) => plans.removeItem(pro, id));
 export const moveItem = async (id: string, by: -1 | 1) => tap((pro) => plans.moveItem(pro, id, by === -1 ? -1 : 1));
@@ -79,7 +103,7 @@ export async function publish(patientId: string, _: FormState, form: FormData) {
 export const cancelScheduled = async (id: string) => tap((pro) => plans.cancelScheduled(pro, id));
 
 export async function importPlan(targetId: string, _: FormState, form: FormData) {
-  return act(form, (pro) => plans.importPlan(pro, targetId, String(form.get("sourceId")), z.enum(["replace", "append"]).parse(form.get("mode"))), "Plan importado.");
+  return act(form, (pro) => plans.importPlan(pro, targetId, String(form.get("sourceId")), z.enum(["replace", "append"]).parse(form.get("mode")), String(form.get("dayId") ?? "") || undefined), "Plan importado.");
 }
 export async function saveTemplate(planId: string, _: FormState, form: FormData) {
   return act(form, (pro) => plans.saveAsTemplate(pro, planId, String(form.get("name"))), "Guardado en Plantillas.");
@@ -136,7 +160,7 @@ export async function dropRecipe(id: string) {
 }
 
 export async function newList(_: FormState, form: FormData) {
-  return act(form, (pro) => createList(pro, String(form.get("name"))));
+  return act(form, (pro) => createList(pro, String(form.get("name")), z.enum(["EQUIVALENTS", "FOOD_GROUP"]).parse(form.get("kind"))));
 }
 export async function newListItem(listId: string, _: FormState, form: FormData) {
   return act(form, (pro) => addToList(pro, listId, parse(source, form).id));

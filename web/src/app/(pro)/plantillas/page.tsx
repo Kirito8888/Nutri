@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/surface";
 import { listTemplates } from "@/server/plans";
 import { requireProfessional } from "@/server/session";
 import { listTipTemplates } from "@/server/tips";
-import { deleteTemplate, dropTipTemplate, newTemplate } from "../plan-actions";
+import { addSystemTemplates, deleteTemplate, dropTipTemplate, newTemplate } from "../plan-actions";
 
 export const metadata = { title: "Plantillas · Racio" };
 
@@ -20,6 +20,7 @@ export default async function TemplatesPage() {
         <ActionForm action={newTemplate} submit="Crear plantilla vacía" variant="secondary" className="mb-3 flex flex-wrap items-end gap-2">
           <div className="min-w-48 flex-1"><Input label="Nombre" name="name" maxLength={80} required /></div>
         </ActionForm>
+        <ActionForm action={addSystemTemplates} submit="Añadir plantillas de ejemplo" variant="ghost" size="sm" className="mb-3" />
         {!plans.length && <p className="text-text-muted">Aún no hay plantillas. También puedes guardar como plantilla el plan de un paciente.</p>}
         <ul className="divide-y divide-border">
           {plans.map((p) => (

@@ -10,7 +10,7 @@ export type SnapshotOption = {
   label: string;
   nutrients: Values;
 };
-export type SnapshotItem = { id: string; options: SnapshotOption[] };
+export type SnapshotItem = { id: string; section?: string | null; options: SnapshotOption[] };
 export type SnapshotMeal = { id: string; name: string; timeMin: number; notes?: string | null; totals: Values; items: SnapshotItem[] };
 export type SnapshotTarget = { kcal: number; carbPct: number; proteinPct: number; fatPct: number };
 export type SnapshotDay = { mask: number; totals: Values; meals: SnapshotMeal[]; target?: SnapshotTarget };

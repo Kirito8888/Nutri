@@ -7,8 +7,9 @@ import { maskLabel } from "@/lib/week";
 export function MealLines({ meal, recipeHref }: { meal: SnapshotDay["meals"][number]; recipeHref?: (id: string) => string }) {
   return (
     <ul>
-      {meal.items.map((item) => (
+      {[...meal.items].sort((a, b) => Number(!!a.section) - Number(!!b.section)).map((item, index, all) => (
         <li key={item.id} className="break-words">
+          {item.section && item.section !== all[index - 1]?.section && <span className="mt-1 block font-semibold">{item.section}</span>}
           {item.options.map((o, i) => (
             <span key={i} className={i ? "block pl-4" : "block"}>
               {i > 0 && <strong>o </strong>}

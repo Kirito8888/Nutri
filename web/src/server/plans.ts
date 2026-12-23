@@ -75,7 +75,7 @@ export function toView(plan: Plan) {
     const meals = day.meals.map((meal) => {
       const items = meal.items.flatMap((item) => {
         const options = item.options.flatMap((o) => resolve(o) ?? []);
-        return options.length ? [{ id: item.id, options }] : [];
+        return options.length ? [{ id: item.id, section: item.section, options }] : [];
       });
       return { id: meal.id, name: meal.name, timeMin: meal.timeMin, notes: meal.notes, items, totals: sum(items.map((i) => i.options[0]!.nutrients)) };
     });
@@ -255,6 +255,70 @@ export async function setQuantity(professionalId: string, itemId: string, quanti
   }
 }
 
+export async function setSection(professionalId: string, itemId: string, section: string) {
+  const { mealSections } = await db.professional.findUniqueOrThrow({ where: { id: professionalId } });
+  if (section && !(mealSections as string[]).includes(section)) throw new UserError("Esa sección no existe.");
+  const done = await db.mealItem.updateMany({ where: { id: itemId, ...ownItem(professionalId) }, data: { section: section || null } });
+  if (!done.count) throw new NotFound();
+}
+
+// Vuelve a calcular todas las alternativas de la línea igualando otro criterio.
+export async function recalculate(professionalId: string, itemId: string, basis: Basis) {
+  const [first, ...others] = (await loadItem(professionalId, itemId)).options;
+  const original = resolve(first!)!;
+  let changed = 0;
+  for (const o of others) {
+    if (!o.food) continue;
+    const grams = equivalentGrams(original.nutrients, per100g(o.food.nutrients), basis);
+    if (grams === null) continue;
+    await db.mealItemOption.update({ where: { id: o.id }, data: { grams, quantity: grams, basis, measureId: null } });
+    changed++;
+  }
+  if (!changed) throw new UserError("Ninguna alternativa se puede igualar así.");
+  return changed;
+}
+
+// Un grupo de alimentos como línea: el primero de la lista y el resto como alternativas.
+export async function addGroup(professionalId: string, mealId: string, listId: string, grams: number, basis: Basis) {
+  const list = await db.equivalentList.findFirst({ where: { id: listId, professionalId }, include: { items: { orderBy: { sortOrder: "asc" } } } });
+  if (!list?.items.length) throw new UserError("Esa lista está vacía.");
+  await addFood(professionalId, mealId, list.items[0]!.foodId, grams);
+  const item = await db.mealItem.findFirstOrThrow({ where: { mealId }, orderBy: { sortOrder: "desc" } });
+  if (list.items.length > 1) await addFromList(professionalId, item.id, listId, basis);
+}
+
+// Arrastrar: coloca la línea en la posición indicada dentro de su comida.
+export async function reorderItem(professionalId: string, itemId: string, to: number) {
+  const item = await db.mealItem.findFirst({ where: { id: itemId, ...ownItem(professionalId) } });
+  if (!item) throw new NotFound();
+  const all = await db.mealItem.findMany({ where: { mealId: item.mealId }, orderBy: { sortOrder: "asc" } });
+  const rest = all.filter((i) => i.id !== itemId);
+  rest.splice(Math.max(0, Math.min(rest.length, to)), 0, item);
+  await db.$transaction(rest.map((i, sortOrder) => db.mealItem.update({ where: { id: i.id }, data: { sortOrder } })));
+}
+
+// Trae las líneas de una comida de otro plan o plantilla.
+export async function importMeal(professionalId: string, mealId: string, sourceMealId: string) {
+  const target = await mealOf(professionalId, mealId);
+  const source = await db.meal.findFirst({
+    where: { id: sourceMealId, ...ownMeal(professionalId) },
+    include: { items: { orderBy: { sortOrder: "asc" }, include: { options: { orderBy: { sortOrder: "asc" }, include: optionInclude } } } },
+  });
+  if (!source || source.id === target.id) throw new NotFound();
+  const next = Math.max(-1, ...target.items.map((i) => i.sortOrder)) + 1;
+  await db.$transaction(source.items.map((item, i) => db.mealItem.create({ data: { ...copyItem(item, next + i), mealId } })));
+}
+
+// Comidas con contenido de plantillas y de otros pacientes, para elegir cuál copiar.
+export async function mealSources(professionalId: string, exceptPlanId: string) {
+  const meals = await db.meal.findMany({
+    where: { items: { some: {} }, day: { mealPlan: { professionalId, id: { not: exceptPlanId } } } },
+    include: { day: { include: { mealPlan: { include: { patient: true } } } } },
+    orderBy: { timeMin: "asc" },
+  });
+  return meals.map((m) => ({ id: m.id, label: `${m.day.mealPlan.patient?.name ?? m.day.mealPlan.name} · ${m.name}` }));
+}
+
 export async function removeOption(professionalId: string, optionId: string) {
   const option = await db.mealItemOption.findFirst({ where: { id: optionId, item: ownItem(professionalId) }, include: { item: { include: { options: true } } } });
   if (!option) throw new NotFound();
@@ -311,17 +375,27 @@ export async function deleteTemplate(professionalId: string, planId: string) {
   if (!gone.count) throw new NotFound();
 }
 
-export async function importPlan(professionalId: string, targetId: string, sourceId: string, mode: "replace" | "append") {
+// `dayId`: solo ese grupo de días; sin él, el plan entero.
+export async function importPlan(professionalId: string, targetId: string, sourceId: string, mode: "replace" | "append", dayId?: string) {
   const [target, source] = [await getPlan(professionalId, targetId), await getPlan(professionalId, sourceId)];
   if (target.id === source.id) throw new UserError("Elige un plan distinto.");
   await db.$transaction(async (tx) => {
+    const days = dayId ? target.days.filter((d) => d.id === dayId) : target.days;
+    if (!days.length) throw new NotFound();
+    if (mode === "replace" && dayId) {
+      const day = days[0]!;
+      const from = source.days.find((d) => d.weekdayMask & day.weekdayMask) ?? source.days[0]!;
+      await tx.meal.deleteMany({ where: { dayId } });
+      for (const meal of from.meals) await tx.meal.create({ data: { ...copyMeal(meal), dayId } });
+      return;
+    }
     if (mode === "replace") {
       await tx.mealPlanDay.deleteMany({ where: { mealPlanId: target.id } });
       for (const data of copyDays(source)) await tx.mealPlanDay.create({ data: { ...data, mealPlanId: target.id } });
       return;
     }
     // Sumar: a cada grupo de días se le añade lo del primer grupo de origen que comparta algún día.
-    for (const day of target.days) {
+    for (const day of days) {
       const from = source.days.find((d) => d.weekdayMask & day.weekdayMask);
       for (const meal of from?.meals ?? []) {
         const same = day.meals.find((m) => m.name === meal.name);
@@ -369,6 +443,7 @@ export async function planSnapshot(professionalId: string, planId: string): Prom
       ...m,
       items: m.items.map((i) => ({
         id: i.id,
+        section: i.section,
         options: i.options.map(({ foodId, recipeId, name, grams, label, nutrients }) => ({ foodId, recipeId, name, grams, label, nutrients })),
       })),
     }));

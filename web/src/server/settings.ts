@@ -25,3 +25,10 @@ export async function saveFormQuestions(professionalId: string, shown: string[])
   if (hidden.length === FORM_QUESTIONS.length) throw new UserError("Deja al menos una pregunta.");
   await db.professional.update({ where: { id: professionalId }, data: { hiddenFormFields: hidden } });
 }
+
+// Secciones que se pueden poner a una línea del plan (entrante, plato…).
+export async function saveMealSections(professionalId: string, raw: string) {
+  const list = [...new Set(raw.split("\n").map((s) => s.trim().slice(0, 30)).filter(Boolean))];
+  if (list.length > 12) throw new UserError("Como máximo 12 secciones.");
+  await db.professional.update({ where: { id: professionalId }, data: { mealSections: list } });
+}

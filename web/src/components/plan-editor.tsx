@@ -13,7 +13,9 @@ import { kcal, num } from "@/lib/text";
 import { bitsOf, maskLabel, WEEKDAYS } from "@/lib/week";
 import { energyPlans } from "@/server/energy";
 import { listEquivalentLists } from "@/server/lists";
-import { getPlan, listOtherPlans, listTemplates, toView } from "@/server/plans";
+import { db } from "@/server/db";
+import { getPlan, listOtherPlans, listTemplates, mealSources, toView } from "@/server/plans";
+import { SortableList } from "./sortable-list";
 import { ActionForm } from "./action-form";
 import { ConfirmDelete } from "./confirm-button";
 import { FoodPicker } from "./food-picker";
@@ -37,6 +39,16 @@ function BasisSelect() {
       </Select>
     </div>
   );
+}
+
+// Cuánto se desvía la alternativa del original en lo que no se ha igualado.
+function drift(a: Values, b: Values) {
+  const parts = ([["energy_kcal", "kcal"], ["protein", "P"], ["carbohydrate", "H"], ["fat", "G"]] as const).flatMap(([c, label]) => {
+    if (a[c] == null || b[c] == null) return [];
+    const d = Math.round(b[c]! - a[c]!);
+    return d === 0 ? [] : [`${d > 0 ? "+" : "−"}${Math.abs(d)} ${label}`];
+  });
+  return parts.join(" ") || "igual en todo";
 }
 
 function MealFields({ name, time, notes }: { name?: string; time?: string; notes?: string }) {
@@ -77,6 +89,8 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
     ...templates.filter((t) => t.id !== plan.id).map((t) => ({ id: t.id, label: `Plantilla: ${t.name}` })),
     ...others.map((p) => ({ id: p.id, label: `Plan de ${p.patient!.name}` })),
   ];
+  const sections = (await db.professional.findUniqueOrThrow({ where: { id: professionalId } })).mealSections as string[];
+  const otherMeals = await mealSources(professionalId, plan.id);
   const lines = day.meals.flatMap((m) => m.items.map((i) => i.options[0]!));
   const top = (code: keyof Values) => lines.filter((l) => (l.nutrients[code] ?? 0) > 0).sort((a, b) => b.nutrients[code]! - a.nutrients[code]!).slice(0, 3);
 
@@ -111,11 +125,12 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
             <Card key={meal.id} title={meal.name} action={<span className="text-right text-text-muted">{formatTime(meal.timeMin)} · {energy(meal.totals)}<span className="block text-xs">{macroLine(meal.totals)}</span></span>}>
               {meal.notes && <p className="mb-2 break-words whitespace-pre-wrap text-text-muted">{meal.notes}</p>}
               {meal.items.length > 0 && (
-                <ul className="mb-3 divide-y divide-border">
+                <SortableList ids={meal.items.map((i) => i.id)} action={actions.reorderItem} className="mb-3 divide-y divide-border">
                   {meal.items.map((item, index) => {
                     const [first, ...alternatives] = item.options;
                     return (
-                      <li key={item.id} className="py-2">
+                      <li key={item.id} data-item={item.id} draggable className="py-2">
+                        {item.section && <p className="text-xs font-semibold text-text-muted">{item.section}</p>}
                         <div className="flex items-start gap-2">
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold break-words">{first!.name}</p>
@@ -127,7 +142,7 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
                         </div>
                         {alternatives.map((o) => (
                           <p key={o.optionId} className="flex items-center gap-1 break-words">
-                            <span className="min-w-0"><strong>o</strong> {o.label} de {o.name}{o.basis && <span className="text-text-muted"> (igual {BASIS[o.basis].label})</span>}</span>
+                            <span className="min-w-0"><strong>o</strong> {o.label} de {o.name}{o.basis && <span className="text-text-muted"> (igual {BASIS[o.basis].label} · {drift(first!.nutrients, o.nutrients)})</span>}</span>
                             <IconButton label={`Quitar la alternativa ${o.name}`} type="submit" form={`rm-${o.optionId}`}><X aria-hidden className="size-4" /></IconButton>
                           </p>
                         ))}
@@ -144,6 +159,21 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
                                 <Input label="Nombre que verá el paciente" name="displayName" defaultValue={first!.name} maxLength={120} />
                               </div>
                             </ActionForm>
+                            {sections.length > 0 && (
+                              <ActionForm key={item.section ?? ""} action={actions.changeSection.bind(null, item.id)} submit="Guardar sección" variant="secondary" size="sm" className="flex flex-wrap items-end gap-2">
+                                <div className="min-w-40 flex-1">
+                                  <Select label="Sección" name="section" defaultValue={item.section ?? ""}>
+                                    <option value="">Sin sección</option>
+                                    {sections.map((s) => <option key={s} value={s}>{s}</option>)}
+                                  </Select>
+                                </div>
+                              </ActionForm>
+                            )}
+                            {alternatives.length > 0 && (
+                              <ActionForm action={actions.recalc.bind(null, item.id)} submit="Recalcular alternativas" variant="secondary" size="sm" className="flex flex-wrap items-end gap-2">
+                                <BasisSelect />
+                              </ActionForm>
+                            )}
                             <FoodPicker action={actions.addAlternative.bind(null, item.id)} label="Alternativa equivalente" submit="Añadir alternativa"><BasisSelect /></FoodPicker>
                             {lists.length > 0 && (
                               <ActionForm action={actions.addFromList.bind(null, item.id)} submit="Añadir la lista entera" variant="secondary" size="sm" className="flex flex-wrap items-end gap-2">
@@ -158,9 +188,28 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
                       </li>
                     );
                   })}
-                </ul>
+                </SortableList>
               )}
               <FoodPicker action={actions.addLine.bind(null, meal.id)} label={`Añadir a ${meal.name}`} quantity recipes />
+              {(lists.length > 0 || otherMeals.length > 0) && (
+                <details className="mt-2">
+                  <summary className="py-1 text-accent">Añadir un grupo o copiar una comida<span className="sr-only"> en {meal.name}</span></summary>
+                  <div className="flex flex-col gap-3 rounded-md bg-surface-muted p-3">
+                    {lists.length > 0 && (
+                      <ActionForm action={actions.addGroup.bind(null, meal.id)} submit="Añadir grupo" variant="secondary" size="sm" className="flex flex-wrap items-end gap-2">
+                        <div className="min-w-40 flex-1"><Select label="Grupo o lista" name="listId">{lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></div>
+                        <div className="w-28"><Input label="Gramos" name="grams" inputMode="decimal" defaultValue="100" /></div>
+                        <BasisSelect />
+                      </ActionForm>
+                    )}
+                    {otherMeals.length > 0 && (
+                      <ActionForm action={actions.copyMealFrom.bind(null, meal.id)} submit="Copiar aquí" variant="secondary" size="sm" className="flex flex-wrap items-end gap-2">
+                        <div className="min-w-48 flex-1"><Select label="Comida de origen" name="sourceMealId">{otherMeals.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</Select></div>
+                      </ActionForm>
+                    )}
+                  </div>
+                </details>
+              )}
               <details className="mt-2">
                 <summary className="py-1 text-accent">Editar la comida<span className="sr-only"> {meal.name}</span></summary>
                 <div className="flex flex-col gap-3 rounded-md bg-surface-muted p-3">
@@ -217,6 +266,10 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
             <CollapsibleCard title="Importar un plan">
               <ActionForm action={actions.importPlan.bind(null, plan.id)} submit="Importar" variant="secondary">
                 <Select label="Origen" name="sourceId">{sources.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>
+                <Select label="Dónde" name="dayId" defaultValue="">
+                  <option value="">En todo el plan</option>
+                  <option value={day.id}>Solo en {maskLabel(day.mask)}</option>
+                </Select>
                 <Select label="Cómo" name="mode" defaultValue="append">
                   <option value="append">Sumar a lo que ya hay</option>
                   <option value="replace">Sustituir todo el plan actual</option>
