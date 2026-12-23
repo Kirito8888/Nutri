@@ -8,10 +8,11 @@ import { Alert, Card, CollapsibleCard } from "@/components/ui/surface";
 import { CLINICAL_SECTIONS, FIELD_MAX } from "@/lib/clinical";
 import { formatDay, today } from "@/lib/dates";
 import { num } from "@/lib/text";
+import { pregnancy } from "@/lib/nutrition/equations";
 import { getRecord, listForms, listObservations } from "@/server/clinical";
 import { listConsultations } from "@/server/consultations";
 import { listFiles } from "@/server/files";
-import { observe, openConsultation, removeFile, removeObservation, saveClinical, sendForm, writeConsultation } from "../../../actions";
+import { observe, openConsultation, removeFile, removeObservation, saveClinical, sendForm, writeConsultation, savePregnancy } from "../../../actions";
 import { archive, destroy, editPatient } from "../../../manage-actions";
 import { loadPatient } from "../load";
 
@@ -26,6 +27,7 @@ export default async function InfoPage({ params }: { params: Promise<{ id: strin
     listFiles(pro.id, patient.id),
     listConsultations(pro.id, patient.id),
   ]);
+  const preg = patient.lastPeriodOn ? pregnancy(patient.lastPeriodOn, today()) : null;
   const current = consultations.find((c) => !c.finishedAt);
   const past = consultations.filter((c) => c.finishedAt);
   const answered = forms.find((f) => f.completedAt);
@@ -76,6 +78,15 @@ export default async function InfoPage({ params }: { params: Promise<{ id: strin
           </ActionForm>
         </div>
       </CollapsibleCard>
+
+      {patient.sex === "FEMALE" && (
+        <CollapsibleCard title="Embarazo" defaultOpen={!!patient.lastPeriodOn}>
+          {preg && <p className="mb-3 font-semibold">Semana {preg.week} · trimestre {preg.trimester}</p>}
+          <ActionForm key={patient.lastPeriodOn ?? ""} action={savePregnancy.bind(null, patient.id)} submit="Guardar" variant="secondary">
+            <Input label="Fecha de la última regla" name="lastPeriodOn" type="date" max={today()} defaultValue={patient.lastPeriodOn ?? ""} hint="En blanco si no está embarazada." />
+          </ActionForm>
+        </CollapsibleCard>
+      )}
 
       <Card title="Formulario previo">
         <div className="flex flex-col gap-3">

@@ -5,7 +5,6 @@ import { db } from "../src/server/db";
 import { registerProfessional } from "../src/server/accounts";
 import { normalize } from "../src/lib/text";
 import { ensureCatalog } from "../src/server/catalog";
-import { MEASUREMENT_TYPES } from "../src/lib/measurement-types";
 
 // VALORES DE EJEMPLO: cifras aproximadas por 100 g escritas a mano para probar la
 // aplicación. No proceden de una tabla de composición verificada. No usar en consulta.
@@ -36,10 +35,6 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 
 async function main() {
   await ensureCatalog();
-  for (const [i, [code, name, group, unit, minValue, maxValue]] of MEASUREMENT_TYPES.entries()) {
-    const data = { name, group, unit, minValue, maxValue, sortOrder: i };
-    await db.measurementType.upsert({ where: { code }, update: data, create: { code, ...data } });
-  }
   for (const [name, ...values] of FOODS) {
     if (await db.food.findFirst({ where: { professionalId: null, name } })) continue;
     await db.food.create({

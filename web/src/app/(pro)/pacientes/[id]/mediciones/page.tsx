@@ -10,13 +10,16 @@ import { bmi, bmiCategory } from "@/lib/nutrition/equations";
 import { GROUP_LABELS } from "@/lib/measurement-types";
 import { num } from "@/lib/text";
 import { listGoals } from "@/server/goals";
-import { listMeasurements, listTypes } from "@/server/measurements";
-import { addMeasurements, completeGoal, createGoal, removeMeasurement } from "../../../actions";
+import { fatEstimates, listMeasurements, measureRanges, outOfRange, visibleTypes } from "@/server/measurements";
+import { addMeasurements, completeGoal, createGoal, keepBodyFat, removeMeasurement, uploadMeasurements } from "../../../actions";
 import { loadPatient } from "../load";
 
 export default async function MeasurementsPage({ params }: { params: Promise<{ id: string }> }) {
   const { pro, patient } = await loadPatient(params);
-  const [list, types, goals] = await Promise.all([listMeasurements(pro.id, patient.id), listTypes(), listGoals(pro.id, patient.id)]);
+  const [list, types, goals] = await Promise.all([listMeasurements(pro.id, patient.id), visibleTypes(pro.id), listGoals(pro.id, patient.id)]);
+  const [ranges, estimates] = await Promise.all([measureRanges(pro.id), fatEstimates(pro.id, patient.id)]);
+  const last = (code: string) => list.find((m) => m.typeCode === code)?.value;
+  const waist = last("waist"), hip = last("hip");
   const weight = list.find((m) => m.typeCode === "weight")?.value;
   const height = list.find((m) => m.typeCode === "height")?.value;
   const value = weight && height ? bmi(weight, height) : null;
@@ -68,7 +71,32 @@ export default async function MeasurementsPage({ params }: { params: Promise<{ i
         </ActionForm>
       </Card>
 
-      {value !== null && <Card><p>IMC <strong>{num.format(value)}</strong> · {bmiCategory(value)}</p></Card>}
+      {value !== null && (
+        <Card title="Índices">
+          <p>IMC <strong>{num.format(value)}</strong> · {bmiCategory(value)}</p>
+          {waist && hip && <p>Cintura/cadera <strong>{(waist / hip).toFixed(2).replace(".", ",")}</strong></p>}
+          {waist && height && <p>Cintura/altura <strong>{(waist / height).toFixed(2).replace(".", ",")}</strong></p>}
+        </Card>
+      )}
+
+      {estimates.length > 0 && (
+        <Card title="Grasa corporal por pliegues">
+          <ul className="divide-y divide-border">
+            {estimates.map((e) => (
+              <li key={e.key} className="flex items-center justify-between gap-3 py-2">
+                <span>{e.label}: <strong>{num.format(e.fatPct)} %</strong>{weight && <span className="text-text-muted"> · {num.format((weight * e.fatPct) / 100)} kg de grasa</span>}</span>
+                <form action={keepBodyFat.bind(null, patient.id, e.key)}><Button type="submit" size="sm" variant="secondary" aria-label={`Registrar el resultado de ${e.label}`}>Registrar</Button></form>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <CollapsibleCard title="Importar medidas (CSV)">
+        <ActionForm action={uploadMeasurements.bind(null, patient.id)} submit="Importar" variant="secondary">
+          <Input label="Archivo CSV" name="file" type="file" accept=".csv" required hint="Una columna «fecha» y una por medida, con el mismo nombre que aquí." />
+        </ActionForm>
+      </CollapsibleCard>
 
       {!measured.length && <EmptyState icon={<Ruler className="size-8" />} title="Sin medidas todavía" hint="Con el peso y la altura se puede calcular la energía." />}
 
@@ -83,8 +111,8 @@ export default async function MeasurementsPage({ params }: { params: Promise<{ i
             <ul className="divide-y divide-border">
               {rows.map((m) => (
                 <li key={m.id} className="flex items-center gap-3 py-1">
-                  <span className="flex-1">{formatDay(m.measuredOn)}</span>
-                  <span className="font-semibold tabular-nums">{num.format(m.value)} {m.type.unit}</span>
+                  <span className="flex-1">{formatDay(m.measuredOn)}{m.equation && <span className="block text-xs text-text-muted">{m.equation}</span>}</span>
+                  <span className="font-semibold tabular-nums">{num.format(m.value)} {m.type.unit}{outOfRange(ranges, t.code, m.value) && <span className="ml-2 text-warning">{outOfRange(ranges, t.code, m.value)}</span>}</span>
                   <ConfirmDelete label={`Borrar ${t.name.toLowerCase()} del ${formatDay(m.measuredOn)}`} action={removeMeasurement.bind(null, m.id)} />
                 </li>
               ))}

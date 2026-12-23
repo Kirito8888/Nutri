@@ -1,6 +1,7 @@
 // Toda función recibe quién pregunta y filtra por ello.
 import { normalize } from "@/lib/text";
 import { today } from "@/lib/dates";
+import { pregnancy } from "@/lib/nutrition/equations";
 import { cancelAppointment } from "./agenda";
 import { audit } from "./audit";
 import { db } from "./db";
@@ -128,4 +129,12 @@ export async function emailPlan(professionalId: string, patientId: string, origi
   if (!(await db.planPublication.findFirst({ where: { patientId, effectiveFrom: { lte: new Date() } } }))) throw new UserError("Todavía no has publicado ningún plan.");
   const minute = new Date().toISOString().slice(0, 16);
   await mail(`plan:${patientId}:${minute}`, p.email, "Tu plan de alimentación", `Hola, ${p.name}. Ya puedes ver tu plan aquí: ${origin}/mi/plan`);
+}
+
+// Fecha de la última regla, para saber la semana de embarazo. Vacía: no está embarazada.
+export async function setLastPeriod(professionalId: string, patientId: string, day: string | null) {
+  const patient = await getPatient(professionalId, patientId);
+  if (day && patient.sex !== "FEMALE") throw new UserError("Solo se aplica a fichas con sexo femenino para el cálculo.");
+  if (day && (!pregnancy(day, today()) || day > today())) throw new UserError("La fecha no corresponde a un embarazo en curso.");
+  await db.patient.update({ where: { id: patientId }, data: { lastPeriodOn: day } });
 }

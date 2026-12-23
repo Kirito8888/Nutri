@@ -13,8 +13,8 @@ import { deleteEnergyPlan, saveEnergyPlan } from "@/server/energy";
 import { bmrEquations, EER_LEVELS, type BmrKey, type EerLevel } from "@/lib/nutrition/equations";
 import { deleteFile } from "@/server/files";
 import { addGoal, toggleGoal } from "@/server/goals";
-import { deleteMeasurement, recordMeasurements } from "@/server/measurements";
-import { createPatient, invitePatient } from "@/server/patients";
+import { chooseTypes, deleteMeasurement, importMeasurements, recordMeasurements, saveBodyFat, setRange } from "@/server/measurements";
+import { createPatient, invitePatient, setLastPeriod } from "@/server/patients";
 import { requireProfessional } from "@/server/session";
 
 const day = z.iso.date("Escribe una fecha válida.");
@@ -45,7 +45,7 @@ export async function addMeasurements(patientId: string, _: FormState, form: For
     const values: Record<string, number> = {};
     for (const [code, label] of MEASUREMENT_TYPES) {
       const raw = String(form.get(code) ?? "").trim();
-      if (raw) values[code] = decimal(label, 0, 1000).parse(raw);
+      if (raw) values[code] = decimal(label, 0, 10000).parse(raw);
     }
     await recordMeasurements(pro.id, patientId, measuredOn, values);
     refresh();
@@ -191,4 +191,51 @@ export async function removeFile(id: string) {
   const pro = await requireProfessional();
   await deleteFile(pro.id, id);
   refresh();
+}
+
+// Guarda la estimación por pliegues como grasa corporal, con la ecuación usada.
+export async function keepBodyFat(patientId: string, key: string) {
+  const pro = await requireProfessional();
+  await saveBodyFat(pro.id, patientId, key);
+  refresh();
+}
+
+export async function uploadMeasurements(patientId: string, _: FormState, form: FormData) {
+  return run(form, async () => {
+    const pro = await requireProfessional();
+    const file = form.get("file");
+    if (!(file instanceof File) || !file.size || file.size > 5 * 1024 * 1024) return { error: "Elige un CSV de hasta 5 MB." };
+    const days = await importMeasurements(pro.id, patientId, await file.text());
+    refresh();
+    return { ok: `Importadas ${days} fechas.` };
+  });
+}
+
+export async function pickMeasures(_: FormState, form: FormData) {
+  return run(form, async () => {
+    const pro = await requireProfessional();
+    await chooseTypes(pro.id, form.getAll("code").map(String));
+    revalidatePath("/", "layout");
+    return { ok: "Selección guardada." };
+  });
+}
+
+export async function saveRange(_: FormState, form: FormData) {
+  return run(form, async () => {
+    const pro = await requireProfessional();
+    const bound = (label: string, v: FormDataEntryValue | null) => (String(v ?? "").trim() ? decimal(label, 0, 100000).parse(v) : null);
+    await setRange(pro.id, String(form.get("code")), bound("Mínimo", form.get("low")), bound("Máximo", form.get("high")));
+    revalidatePath("/", "layout");
+    return { ok: "Rango guardado." };
+  });
+}
+
+export async function savePregnancy(patientId: string, _: FormState, form: FormData) {
+  return run(form, async () => {
+    const pro = await requireProfessional();
+    const value = String(form.get("lastPeriodOn") ?? "");
+    await setLastPeriod(pro.id, patientId, value ? day.parse(value) : null);
+    refresh();
+    return { ok: "Guardado." };
+  });
 }

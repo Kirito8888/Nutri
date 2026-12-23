@@ -1,5 +1,6 @@
 // Datos de referencia que toda base necesita, también las creadas con versiones anteriores.
 import { CATALOG } from "@/lib/nutrition/nutrients";
+import { MEASUREMENT_TYPES } from "@/lib/measurement-types";
 import { db } from "./db";
 
 // Valores de referencia de nutrientes para adultos del Reglamento (UE) 1169/2011, anexo XIII,
@@ -12,6 +13,10 @@ const EU: [string, number][] = [
 ];
 
 export async function ensureCatalog() {
+  for (const [i, [code, name, group, unit, minValue, maxValue]] of MEASUREMENT_TYPES.entries()) {
+    const data = { name, group, unit, minValue, maxValue, sortOrder: i };
+    await db.measurementType.upsert({ where: { code }, update: data, create: { code, ...data } });
+  }
   for (const [i, [code, name, unit, group]] of CATALOG.entries()) {
     const data = { name, unit, group, sortOrder: i };
     await db.nutrient.upsert({ where: { code }, update: data, create: { code, ...data } });

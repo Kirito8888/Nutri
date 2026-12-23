@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
-import { Checkbox, Input, Select } from "@/components/ui/field";
-import { Card } from "@/components/ui/surface";
+import { Checkbox, Input, Select, Textarea } from "@/components/ui/field";
+import { Card, CollapsibleCard } from "@/components/ui/surface";
+import { GROUP_LABELS } from "@/lib/measurement-types";
+import { listTypes, measureRanges, visibleTypes } from "@/server/measurements";
+import { pickMeasures, saveRange } from "../actions";
+import { editSections } from "../plan-actions";
 import { db } from "@/server/db";
 import { requireProfessional } from "@/server/session";
 import { FORM_QUESTIONS, TIMEZONES } from "@/server/settings";
@@ -13,6 +17,7 @@ export default async function SettingsPage() {
   const pro = await requireProfessional();
   const account = await db.user.findUniqueOrThrow({ where: { id: pro.userId }, select: { email: true } });
   const hidden = pro.hiddenFormFields as string[];
+  const [all, types, ranges] = await Promise.all([listTypes(), visibleTypes(pro.id), measureRanges(pro.id)]);
   return (
     <>
       <h1 className="text-xl">Ajustes</h1>
@@ -40,6 +45,34 @@ export default async function SettingsPage() {
             <legend className="sr-only">Preguntas visibles</legend>
             {FORM_QUESTIONS.map((f) => <Checkbox key={f.key} label={f.label} name="question" value={f.key} defaultChecked={!hidden.includes(f.key)} />)}
           </fieldset>
+        </ActionForm>
+      </Card>
+      <CollapsibleCard title="Medidas que usas">
+        <ActionForm key={types.map((t) => t.code).join()} action={pickMeasures} submit="Guardar selección" variant="secondary">
+          {Object.entries(GROUP_LABELS).map(([group, title]) => (
+            <fieldset key={group} className="grid sm:grid-cols-3">
+              <legend className="font-semibold">{title}</legend>
+              {all.filter((t) => t.group === group).map((t) => <Checkbox key={t.code} label={t.name} name="code" value={t.code} defaultChecked={types.some((v) => v.code === t.code)} />)}
+            </fieldset>
+          ))}
+        </ActionForm>
+      </CollapsibleCard>
+      <CollapsibleCard title="Rangos de referencia">
+        <p className="mb-3 text-text-muted">Cada laboratorio usa los suyos: anota los que manejes. Deja ambos en blanco para quitar uno.</p>
+        <ul className="mb-3">
+          {Object.entries(ranges).map(([code, [low, high]]) => <li key={code}>{all.find((t) => t.code === code)?.name}: {low ?? "–"} a {high ?? "–"}</li>)}
+        </ul>
+        <ActionForm action={saveRange} submit="Guardar rango" variant="secondary">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Select label="Medida" name="code">{all.map((t) => <option key={t.code} value={t.code}>{t.name} ({t.unit})</option>)}</Select>
+            <Input label="Mínimo" name="low" inputMode="decimal" />
+            <Input label="Máximo" name="high" inputMode="decimal" />
+          </div>
+        </ActionForm>
+      </CollapsibleCard>
+      <Card title="Secciones de comida">
+        <ActionForm key={(pro.mealSections as string[]).join()} action={editSections} submit="Guardar secciones" variant="secondary">
+          <Textarea label="Una por línea" name="sections" rows={5} defaultValue={(pro.mealSections as string[]).join("\n")} />
         </ActionForm>
       </Card>
       <Card title="Exportar datos">
