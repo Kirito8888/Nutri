@@ -32,7 +32,7 @@ function copy(from, to, top = false) {
 copy(join(".next", "standalone"), server, true);
 copy(join(".next", "static"), join(server, ".next", "static"));
 cpSync(join("prisma", "migrations"), join(server, "migrations"), { recursive: true });
-copyFileSync(join("desktop", "boot.cjs"), join(server, "boot.cjs"));
+for (const f of ["boot.cjs", "migrate.cjs"]) copyFileSync(join("desktop", f), join(server, f));
 
 // Base de partida: tablas y datos de referencia, ninguna cuenta.
 const template = `file:./${out}/server/template.db`;

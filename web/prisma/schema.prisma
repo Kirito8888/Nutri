@@ -133,6 +133,7 @@ model User {
   professional Professional?
   patient      Patient?
   messages     Message[]
+  secretary    Secretary?
 }
 
 model Session {
@@ -202,6 +203,12 @@ model Professional {
   equivalentLists         EquivalentList[]
   mealPlans               MealPlan[]
   recommendationTemplates RecommendationTemplate[]
+  printFooter     String? // pie de los documentos
+  measureRanges   Json? // rangos de referencia propios: {code: [min, max]}
+  smtp            Json? // servidor de correo propio; la clave va cifrada
+  workplaces      Workplace[]
+  secretaries     Secretary[]
+  payments        Payment[]
 }
 
 model Service {
@@ -235,6 +242,8 @@ model WorkingHours {
   professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
 
   @@unique([professionalId, weekday, startMin])
+  workplaceId String?
+  workplace   Workplace? @relation(fields: [workplaceId], references: [id], onDelete: SetNull)
 }
 
 // Eventos personales. También bloquean huecos.
@@ -279,6 +288,10 @@ model Appointment {
   @@index([patientId, startAt])
   @@index([serviceId])
   @@index([status, startAt])
+  workplaceId String?
+  workplace   Workplace?         @relation(fields: [workplaceId], references: [id], onDelete: SetNull)
+  review      AppointmentReview?
+  payments    Payment[]
 }
 
 // Una fila por cada tramo de 5 minutos ocupado. El índice único impide
@@ -360,6 +373,12 @@ model Patient {
 
   @@index([professionalId, searchName])
   @@index([professionalId, archivedAt])
+  lastPeriodOn           String? // última regla, si está embarazada
+  conversationArchivedAt DateTime?
+  waterLogs    WaterLog[]
+  activityLogs ActivityLog[]
+  shoppingLists ShoppingList[]
+  payments     Payment[]
 }
 
 model Tag {
@@ -543,6 +562,9 @@ model EnergyPlan {
   days    MealPlanDay[]
 
   @@index([patientId])
+  method     String  @default("PAL") // PAL, EER o MET
+  activities Json? // [{name, met, minutes, perWeek}]
+  lifeStage  String? // PREGNANCY_1..3, LACTATION_1..2
 }
 
 // ───────────────────────── Alimentos y recetas ─────────────────────────
@@ -947,4 +969,118 @@ model AuditLog {
 
   @@index([professionalId, createdAt])
   @@index([entity, entityId])
+}
+
+model Workplace {
+  id             String   @id @default(uuid())
+  professionalId String
+  name           String
+  address        String?
+  archivedAt     DateTime?
+  createdAt      DateTime @default(now())
+
+  professional Professional   @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  hours        WorkingHours[]
+  appointments Appointment[]
+
+  @@index([professionalId])
+}
+
+// Gestiona agenda y altas; nunca ve datos clínicos.
+model Secretary {
+  id             String   @id @default(uuid())
+  professionalId String
+  userId         String   @unique
+  name           String
+  createdAt      DateTime @default(now())
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([professionalId])
+}
+
+model WaterLog {
+  id        String   @id @default(uuid())
+  patientId String
+  day       String
+  ml        Int
+  createdAt DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, day])
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  patientId String
+  day       String
+  name      String
+  met       Float?
+  minutes   Int
+  kcal      Float?
+  createdAt DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, day])
+}
+
+model ShoppingList {
+  id        String   @id @default(uuid())
+  patientId String
+  name      String
+  createdAt DateTime @default(now())
+
+  patient Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  items   ShoppingItem[]
+
+  @@index([patientId])
+}
+
+model ShoppingItem {
+  id        String    @id @default(uuid())
+  listId    String
+  name      String
+  gramsMin  Float?
+  gramsMax  Float?
+  doneAt    DateTime?
+  sortOrder Int       @default(0)
+
+  list ShoppingList @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@index([listId])
+}
+
+model AppointmentReview {
+  id            String   @id @default(uuid())
+  appointmentId String   @unique
+  score         Int
+  comment       String?
+  anonymous     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+}
+
+// Registro de cobros. No mueve dinero.
+model Payment {
+  id             String    @id @default(uuid())
+  professionalId String
+  patientId      String
+  appointmentId  String?
+  concept        String
+  amountCents    Int
+  method         String?
+  paidAt         DateTime?
+  cancelledAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  patient      Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment  Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([professionalId, createdAt])
+  @@index([patientId])
 }
