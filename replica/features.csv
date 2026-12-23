@@ -1,6 +1,6 @@
 feature,area,priority,original,clone,notes
 Alta de profesional con email y prueba gratuita de 14 días,acceso,must,yes,partial,S09; hito 1: registro y sesión; sin prueba de 14 días (adaptado)
-Inicio de sesión y recuperación de contraseña,acceso,must,yes,yes,S10 S11; hito 6; enlace de una hora en bandeja local
+Inicio de sesión y recuperación de contraseña,acceso,must,yes,partial,"S10 S11; hito 6; funciona, pero el enlace solo llega a la bandeja local: ningún correo sale del equipo"
 Inicio de sesión con Google o Microsoft,acceso,could,yes,no,mencionado en la ayuda de la app profesional
 Registrar paciente con nombre género fecha de nacimiento y país,pacientes,must,yes,yes,S17; únicos campos obligatorios; hito 1
 Lista de pacientes con búsqueda y filtros,pacientes,must,yes,partial,"S16; búsqueda por nombre y archivados; sin etiqueta, centro ni activos del mes"
@@ -17,13 +17,13 @@ Observaciones fechadas en texto libre,historial clínico,must,yes,yes,S18; hito 
 Recordatorio alimentario tomado en consulta,historial clínico,should,yes,partial,S18; un campo de texto
 Archivos del paciente por categoría,historial clínico,must,yes,yes,S18; solo los ve el profesional; hito 2; PDF e imagen hasta 10 MB
 Formulario de evaluación previo por enlace único,historial clínico,must,yes,yes,S45; rellena la pestaña Información; un solo envío; hito 2; enlace de 14 días
-Elegir qué preguntas muestra el formulario,historial clínico,should,yes,no,S36; el original no admite preguntas propias
+Elegir qué preguntas muestra el formulario,historial clínico,should,yes,yes,S36; hito 6; en Ajustes; el original no admite preguntas propias y Racio tampoco
 Informe PDF de la información del paciente,historial clínico,should,yes,no,S18; guardar en archivos o imprimir
 Historial de embarazo y cálculo de trimestre,historial clínico,should,yes,no,S18; a partir de la última regla
-Registrar mediciones individuales o en lote,mediciones,must,yes,yes,S19; solo peso y altura; hito 2; 21 medidas y alta en lote
+Registrar mediciones individuales o en lote,mediciones,must,yes,yes,S19; hito 2; 21 medidas en lote; el original cita más de 130
 Elegir qué mediciones se usan,mediciones,should,yes,no,S36; catálogo muy amplio
 Histórico y gráfica por medición,mediciones,must,yes,yes,S19; hito 2
-Parámetros de analítica de sangre,mediciones,should,yes,yes,S19; hito 2; sin rangos de referencia
+Parámetros de analítica de sangre,mediciones,should,yes,partial,S19; 5 parámetros y la tensión; el original cita 63; sin rangos de referencia
 Composición corporal con ecuaciones predictivas,mediciones,should,yes,no,S19; pliegues
 Objetivos por medición con fecha límite,mediciones,must,yes,yes,S18 S19; hito 2
 Informe PDF de mediciones,mediciones,should,yes,no,S19
@@ -41,7 +41,7 @@ Curvas de crecimiento infantil OMS,cálculo nutricional,could,yes,no,S20
 Requerimientos y ganancia de peso en embarazo,cálculo nutricional,could,yes,no,S20; IOM y Atalah
 Buscador de alimentos con filtro por base de datos,alimentos,must,yes,partial,S22; catálogo de ejemplo y alimentos propios; sin filtro por base
 Ordenar alimentos por nutriente,alimentos,should,yes,partial,S30; en la página Alimentos; no en el buscador del plan
-Crear alimento propio por 100 g con medidas caseras,alimentos,must,yes,yes,S30; hito 3
+Crear alimento propio por 100 g con medidas caseras,alimentos,must,yes,partial,S30; hito 3; se crean y retiran; no se pueden editar; solo 5 nutrientes
 Crear suplementos dietéticos,alimentos,could,yes,partial,S30; se marca como suplemento; sin campos de dosis
 Bases oficiales de composición de alimentos,alimentos,must,yes,no,S30; importar solo las que tengan licencia compatible
 Plan alimentario con 6 comidas por defecto,plan alimentario,must,yes,yes,S21; hito 1
@@ -58,7 +58,7 @@ Equivalentes automáticos por energía o macro,plan alimentario,must,yes,partial
 Listas de equivalentes y grupos de alimentos,plan alimentario,should,yes,partial,S32; listas; sin grupos de alimentos ni PDF
 Plantillas de plan propias y duplicables,plan alimentario,must,yes,yes,"S33; guardar, duplicar, editar e importar; hito 3"
 Plantillas del sistema,plan alimentario,should,yes,no,S33; hay que redactar unas propias
-Importar plan reemplazando o sumando,plan alimentario,must,yes,yes,S23; hito 3
+Importar plan reemplazando o sumando,plan alimentario,must,yes,partial,S23; hito 3; sin elegir días de destino ni fecha de importación
 Importar plan o comida de otro paciente,plan alimentario,should,yes,partial,S23; plan entero; no una comida suelta
 Programar la publicación de un plan,plan alimentario,should,yes,yes,S23; publicar desde una fecha y cancelar; hito 3
 Generador automático de planes,plan alimentario,could,yes,no,solo mencionado en la ayuda; sin detalle público
@@ -79,8 +79,8 @@ Varios centros de trabajo con logo,agenda,should,yes,no,S37
 Servicios con duración y precio,agenda,must,yes,partial,S37; hito 4; en Horario y reservas; se añaden y retiran; sin editar
 Página pública de reservas,agenda,must,yes,yes,S43; hito 4; sin pago ni alta de cuenta al pedir
 Aprobar rechazar o dejar caducar solicitudes,agenda,must,yes,yes,S13; hito 4
-Avisos por email al reprogramar o cancelar,agenda,must,yes,yes,S13; hito 4; a la bandeja local
-Recordatorio previo a la cita,agenda,must,yes,partial,S47; hito 4; hay que lanzar npm run tareas o programarlo
+Avisos por email al reprogramar o cancelar,agenda,must,yes,partial,"S13; hito 4; se generan, pero solo llegan a la bandeja local"
+Recordatorio previo a la cita,agenda,must,yes,partial,S47; cada hora en la app de escritorio o con npm run tareas; el correo no sale del equipo
 Paciente confirma o rechaza la cita,agenda,should,yes,yes,S47; hito 4; para otra hora hay que hablar con el nutricionista
 Sincronizar citas hacia Google Calendar,agenda,should,yes,no,S38; unidireccional
 Estadísticas de agenda y cumpleaños,agenda,could,yes,no,S13
@@ -125,7 +125,7 @@ Suscripción mensual o anual,suscripción,must,yes,no,S40
 Límite de pacientes activos al mes,suscripción,should,yes,no,S40; se reinicia el día 1
 Acceso de secretaría sin datos clínicos,equipo,should,yes,no,S37; limitable por centro
 Web y blog del profesional,web profesional,could,yes,no,S35 S44
-Registro de actividad,auditoría,should,yes,no,S42
+Registro de actividad,auditoría,should,yes,partial,"S42; se guardan 5 acciones (exportar, permisos, archivar, recuperar, borrar); sin pantalla para verlas"
 Interfaz en varios idiomas,plataforma,could,yes,no,siete idiomas en la web
 Web comercial con precios y preguntas frecuentes,web pública,must,yes,no,S02
 Más de 100 infografías y cursos,recursos,could,yes,skip,contenido propiedad de Nutrium
