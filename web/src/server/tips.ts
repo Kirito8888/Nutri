@@ -19,6 +19,13 @@ export async function addTip(professionalId: string, patientId: string, kind: Re
   await db.recommendation.create({ data: { patientId, kind, title: clean, body: body?.trim().slice(0, 2000) || null, sortOrder: count, ...(data && { data }) } });
 }
 
+// Un alimento del catálogo como pauta «a evitar».
+export async function avoidFood(professionalId: string, patientId: string, foodId: string) {
+  const food = await db.food.findFirst({ where: { id: foodId, archivedAt: null, OR: [{ professionalId: null }, { professionalId }] } });
+  if (!food) throw new NotFound();
+  await addTip(professionalId, patientId, "AVOID", food.name.slice(0, 120));
+}
+
 export async function removeTip(professionalId: string, id: string) {
   const gone = await db.recommendation.deleteMany({ where: { id, patient: { professionalId } } });
   if (!gone.count) throw new NotFound();

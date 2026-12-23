@@ -1,5 +1,7 @@
 # Paridad de Racio con Nutrium
 
+> Informe **anterior** a la ampliación del 2026-12-23. El estado actual está en `features.csv` y `build-log.md`.
+
 Fecha: 2026-12-23 · Racio 1.0.0 · Fuentes: `recon.md`, `features.csv`, `build-log.md` y lectura del código.
 Las funciones de Nutrium salen de documentación pública: su aplicación nunca se ha usado por dentro.
 

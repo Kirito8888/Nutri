@@ -32,3 +32,8 @@ Para publicar una versión, sube una etiqueta `vX.Y.Z`: GitHub Actions genera el
 git tag v1.0.1
 git push origin v1.0.1
 ```
+
+## Bases de alimentos y correo
+
+- En **Alimentos → Bases de composición** se importa un CSV propio o el JSON de USDA FoodData Central. Comprueba la licencia antes.
+- El correo saliente es opcional (**Ajustes → Correo saliente**). Sin configurarlo, nada sale del equipo.

@@ -44,7 +44,7 @@ export default async function TodayPage() {
       )}
       <Card title="Agua y actividad" action={<Link href="/mi/habitos" className="font-semibold text-accent">Apuntar</Link>}>
         <p>{num.format(habits.waterTotal / 1000)} l de agua{habits.waterGoal && ` de ${num.format(habits.waterGoal / 1000)}`} · {habits.activity.reduce((t, a) => t + a.minutes, 0)} min de actividad</p>
-        <p className="mt-2"><Link href="/mi/compra" className="font-semibold text-accent">Lista de la compra</Link></p>
+        <p className="mt-2"><Link href="/mi/compra" className="font-semibold text-accent">Lista de la compra</Link> · <Link href="/mi/recetas" className="font-semibold text-accent">Recetas</Link></p>
       </Card>
       {toReview && (
         <Card title="¿Qué tal la consulta?">

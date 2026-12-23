@@ -17,7 +17,7 @@ import { addStarterTemplates } from "@/server/starter-templates";
 import * as plans from "@/server/plans";
 import { addIngredient, archiveRecipe, removeIngredient, saveRecipe } from "@/server/recipes";
 import { requireProfessional } from "@/server/session";
-import { addTip, applyTipTemplate, removeTip, removeTipTemplate, saveTipAsTemplate } from "@/server/tips";
+import { addTip, applyTipTemplate, avoidFood, removeTip, removeTipTemplate, saveTipAsTemplate } from "@/server/tips";
 
 const refresh = () => revalidatePath("/", "layout");
 const day = z.iso.date("Escribe una fecha válida.");
@@ -181,6 +181,9 @@ export async function newTip(patientId: string, _: FormState, form: FormData) {
       : undefined;
     return addTip(pro, patientId, kind, String(form.get("title")), String(form.get("body") ?? ""), data && JSON.parse(JSON.stringify(data)));
   });
+}
+export async function avoid(patientId: string, _: FormState, form: FormData) {
+  return act(form, (pro) => avoidFood(pro, patientId, parse(source, form).id));
 }
 export async function useTipTemplate(patientId: string, _: FormState, form: FormData) {
   return act(form, (pro) => applyTipTemplate(pro, patientId, String(form.get("templateId"))));

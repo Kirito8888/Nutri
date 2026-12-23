@@ -168,3 +168,21 @@ La app pasa a llamarse Racio (`brand.md`). Barrido de la app original: limpio.
 ## 2026-12-23 · Escritorio
 
 Instalador de Windows con `npm run dist` (Electron + NSIS). Probada la app empaquetada; el instalador no se ha ejecutado.
+
+## 2026-12-23 · Paridad
+
+Migración `paridad` (conserva los datos; comprobado en la base local y con `tests/migrate.test.ts`).
+Hecho: cálculo energético completo, 34 nutrientes e importador de bases, editor del plan, mediciones y composición,
+informes con logo, gestión de pacientes, seguimiento global, secretaría, cobros anotados, hábitos del paciente,
+centros, .ics, mensajes en grupo y correo SMTP opcional. 84 pruebas.
+
+Fórmulas y referencias leídas en fuentes secundarias (FAO, Wikipedia, unm.edu, topendsports, legislation.gov.uk).
+No se incluye lo que no se pudo verificar: Henry, Black, Ten Haaf, Robinson, Lohman, Jackson-Pollock 7 y las
+ingestas por sexo y edad del IOM. Conviene que un profesional las coteje antes de usarlas con pacientes.
+
+Sin hacer: acceso del paciente desde fuera (requiere servidor), cobros con Stripe, SMS, acceso con Google,
+videollamada, notas con IA, app del profesional, web del profesional y comercial, suscripción, idiomas, curvas
+infantiles, necesidades en embarazo, Apple Health, notificaciones y unidades.
+
+No comprobado en el navegador: importar pacientes y mediciones desde archivo, logo y fotos, correo real con un
+proveedor, arrastrar en el editor y el PDF tras el diálogo de impresión.

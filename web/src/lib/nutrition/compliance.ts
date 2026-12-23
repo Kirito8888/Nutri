@@ -27,7 +27,7 @@ export function dayState(plannedMeals: number, logged: { onTarget: boolean }[]) 
   return ratio >= DAY_CHANGED ? ("changed" as const) : ("off" as const);
 }
 
-export const MACRO_LABELS = { protein: "proteína", carbohydrate: "hidratos", fat: "grasas" } as const;
+export const MACRO_LABELS = { energy_kcal: "energía", protein: "proteína", carbohydrate: "hidratos", fat: "grasas" } as const;
 
 // Qué macros se apartan de lo previsto, en palabras.
 export function deviations(eaten: Values, planned: Values) {

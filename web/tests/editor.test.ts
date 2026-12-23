@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { deviations } from "@/lib/nutrition/compliance";
+import { avoidFood, listTips } from "@/server/tips";
 import { registerProfessional } from "@/server/accounts";
 import { ensureCatalog } from "@/server/catalog";
 import { db } from "@/server/db";
@@ -75,6 +77,12 @@ describe("editor del plan", () => {
     const changed = after.days.find((d) => d.id === weekend)!;
     expect(changed.meals.flatMap((m) => m.items)).toHaveLength(1);
     expect(after.days.find((d) => d.id !== weekend)!.meals[0]!.items.length).toBe(3);
+  });
+  it("alimento a evitar desde el catálogo y energía en las desviaciones", async () => {
+    await avoidFood(me, patientId, a);
+    expect((await listTips(me, patientId)).map((t) => [t.kind, t.title])).toContainEqual(["AVOID", "Editor A"]);
+    await expect(avoidFood(other, patientId, a)).rejects.toThrow(NotFound);
+    expect(deviations({ energy_kcal: 130 } as never, { energy_kcal: 100 } as never)).toEqual(["más energía"]);
   });
   it("plantillas de ejemplo una sola vez", async () => {
     await db.food.create({ data: { name: "Manzana", searchName: "manzana" } });

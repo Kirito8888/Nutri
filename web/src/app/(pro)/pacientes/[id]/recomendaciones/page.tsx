@@ -1,12 +1,13 @@
 import { Bookmark } from "lucide-react";
 import { ActionForm } from "@/components/action-form";
+import { FoodPicker } from "@/components/food-picker";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { IconButton } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { Card } from "@/components/ui/surface";
 import { TIP_KINDS } from "@/lib/snapshot";
 import { listTips, listTipTemplates } from "@/server/tips";
-import { dropTip, keepTip, newTip, useTipTemplate } from "../../../plan-actions";
+import { avoid, dropTip, keepTip, newTip, useTipTemplate } from "../../../plan-actions";
 import { loadPatient } from "../load";
 
 export default async function TipsPage({ params }: { params: Promise<{ id: string }> }) {
@@ -36,6 +37,9 @@ export default async function TipsPage({ params }: { params: Promise<{ id: strin
           </Card>
         );
       })}
+      <Card title="Alimento a evitar">
+        <FoodPicker action={avoid.bind(null, patient.id)} label="Buscar en el catálogo" submit="Añadir" />
+      </Card>
       <Card title="Añadir una pauta">
         <ActionForm action={newTip.bind(null, patient.id)} submit="Añadir pauta">
           <Select label="Tipo" name="kind">{Object.entries(TIP_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
