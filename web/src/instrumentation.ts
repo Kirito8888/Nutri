@@ -9,4 +9,6 @@ export async function register() {
   const run = () => runTasks().catch(console.error);
   void run();
   setInterval(run, 36e5);
+  const { flushOutbox } = await import("./server/smtp");
+  setInterval(() => flushOutbox().catch(console.error), 60_000);
 }

@@ -29,6 +29,7 @@ export async function sendMessage(who: Sender, text: string, attachment?: { name
   const file = attachment ? await saveFile(patient.professionalId, patient.id, "MESSAGE_ATTACHMENT", attachment.name, attachment.bytes) : null;
   try {
     await db.message.create({ data: { patientId: patient.id, senderUserId: who.userId, body, fileId: file?.id } });
+    if (patient.conversationArchivedAt) await db.patient.update({ where: { id: patient.id }, data: { conversationArchivedAt: null } });
   } catch (e) {
     if (file) await removeFile(file.id);
     throw e;
@@ -53,9 +54,9 @@ export const unreadForPatient = (patientId: string, userId: string) =>
   db.message.count({ where: { patientId, readAt: null, senderUserId: { not: userId } } });
 
 // Conversaciones del profesional, la más reciente primero.
-export async function inbox(professionalId: string) {
+export async function inbox(professionalId: string, archived = false) {
   const patients = await db.patient.findMany({
-    where: { professionalId, archivedAt: null, messages: { some: {} } },
+    where: { professionalId, archivedAt: null, messages: { some: {} }, conversationArchivedAt: archived ? { not: null } : null },
     include: { messages: { orderBy: { createdAt: "desc" } } },
   });
   return patients
@@ -69,3 +70,16 @@ export async function inbox(professionalId: string) {
 }
 
 export const unreadForProfessional = async (professionalId: string) => (await inbox(professionalId)).reduce((n, c) => n + c.unread, 0);
+
+export async function archiveConversation(professionalId: string, patientId: string, archive: boolean) {
+  await getPatient(professionalId, patientId);
+  await db.patient.update({ where: { id: patientId }, data: { conversationArchivedAt: archive ? new Date() : null } });
+}
+
+// El mismo texto, en la conversación de cada paciente de la etiqueta que puede leerlo.
+export async function messageTag(professionalId: string, userId: string, tagId: string, text: string) {
+  const patients = await db.patient.findMany({ where: { professionalId, archivedAt: null, userId: { not: null }, canMessage: true, tags: { some: { tagId } } } });
+  if (!patients.length) throw new UserError("Nadie con esa etiqueta puede recibir mensajes.");
+  for (const p of patients) await sendMessage({ role: "professional", professionalId, userId, patientId: p.id }, text);
+  return patients.length;
+}

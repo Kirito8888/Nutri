@@ -4,7 +4,7 @@ import { ConfirmDelete } from "@/components/confirm-button";
 import { cn } from "@/components/ui/cn";
 import { Badge, Card } from "@/components/ui/surface";
 import { addDays, formatDay, formatTime, today, zonedParts, isDay } from "@/lib/dates";
-import { calendar, pendingRequests, STATUS_LABEL } from "@/server/agenda";
+import { assignWorkplaces, calendar, pendingRequests, STATUS_LABEL } from "@/server/agenda";
 import { requireProfessional } from "@/server/session";
 import { dropEvent } from "../agenda-actions";
 
@@ -17,6 +17,13 @@ const weekdayOf = (day: string) => ((noon(day).getUTCDay() + 6) % 7) + 1;
 const shortDay = (day: string) => new Intl.DateTimeFormat("es-ES", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(noon(day));
 const monthName = (day: string) => new Intl.DateTimeFormat("es-ES", { timeZone: "UTC", month: "long", year: "numeric" }).format(noon(day));
 
+// Rejilla de 7:00 a 22:00: cada bloque se coloca en proporción.
+const FIRST = 7 * 60, LAST = 22 * 60;
+const box = (from: number, to: number) => {
+  const a = Math.min(Math.max(from, FIRST), LAST), b = Math.min(Math.max(to, a + 30), LAST);
+  return { top: `${6 + ((a - FIRST) / (LAST - FIRST)) * 94}%`, height: `${((b - a) / (LAST - FIRST)) * 94}%` };
+};
+
 export default async function AgendaPage({ searchParams }: { searchParams: Promise<{ vista?: string; dia?: string }> }) {
   const pro = await requireProfessional();
   const query = await searchParams;
@@ -27,6 +34,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   const month = day.slice(0, 7);
   const first = view === "dia" ? day : view === "semana" ? addDays(day, 1 - weekdayOf(day)) : addDays(`${month}-01`, 1 - weekdayOf(`${month}-01`));
   const count = view === "dia" ? 1 : view === "semana" ? 7 : 42;
+  await assignWorkplaces(pro.id);
   const [{ appointments, events, hours }, requests] = await Promise.all([calendar(pro.id, first, count), pendingRequests(pro.id)]);
   const days = Array.from({ length: count }, (_, i) => addDays(first, i));
 
@@ -84,6 +92,23 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
       </div>
       <h2 className="text-lg first-letter:uppercase">{title}</h2>
 
+      {view === "semana" && (
+        <div className="hidden overflow-x-auto md:block" aria-hidden>
+          <div className="grid min-w-full grid-cols-7 gap-1">
+            {days.map((d) => (
+              <div key={d} className="relative h-96 rounded-md border border-border bg-surface-muted">
+                <span className="block text-center text-xs font-semibold">{Number(d.slice(8))}</span>
+                {hours.filter((h) => h.weekday === weekdayOf(d)).map((h) => <span key={h.id} className="absolute inset-x-0 bg-surface" style={box(h.startMin, h.endMin)} />)}
+                {entries(d).map((x) => (
+                  <span key={x.at.toISOString()} className="absolute inset-x-1 overflow-hidden rounded-sm bg-accent-soft px-1 text-xs text-accent" style={box(zonedParts(x.at, pro.timezone).min, zonedParts(x.end, pro.timezone).min)}>
+                    {clock(x.at)} {x.kind === "visit" ? x.a.patient.name : x.e.title}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {view === "mes" ? (
         <div className="grid grid-cols-7 gap-1">
           {WEEKDAYS.map((w) => <span key={w} aria-hidden className="text-center text-xs text-text-muted">{w}</span>)}
@@ -122,7 +147,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                       <span className="w-24 shrink-0 tabular-nums text-text-muted">{clock(x.at)}–{clock(x.end)}</span>
                       {x.kind === "visit" ? (
                         <Link href={`/agenda/${x.a.id}`} className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 hover:text-accent">
-                          <span className="min-w-0 font-semibold break-words">{x.a.patient.name}{x.a.service && <span className="font-medium text-text-muted"> · {x.a.service.name}</span>}</span>
+                          <span className="min-w-0 font-semibold break-words">{x.a.patient.name}{x.a.service && <span className="font-medium text-text-muted"> · {x.a.service.name}</span>}{x.a.workplace && <span className="font-medium text-text-muted"> · {x.a.workplace.name}</span>}</span>
                           <Badge tone={x.a.status === "CONFIRMED" ? "success" : x.a.status === "COMPLETED" ? undefined : "warning"}>{STATUS_LABEL[x.a.status]}</Badge>
                         </Link>
                       ) : (

@@ -64,7 +64,7 @@ export async function dropEvent(id: string) {
 export async function newHours(_: FormState, form: FormData) {
   return act(form, (pro) => {
     const { from, to } = parse(z.object({ from: time, to: time }), form);
-    return agenda.addHours(pro, form.getAll("weekday").map(Number), from, to);
+    return agenda.addHours(pro, form.getAll("weekday").map(Number), from, to, String(form.get("workplaceId") ?? "") || null);
   }, "Franja añadida.");
 }
 export async function dropHours(id: string) {

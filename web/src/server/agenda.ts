@@ -1,5 +1,5 @@
 import type { AppointmentStatus, Prisma } from "@/generated/prisma/client";
-import { addDays, formatWhen, zonedToUtc } from "@/lib/dates";
+import { addDays, formatWhen, zonedParts, zonedToUtc } from "@/lib/dates";
 import { db } from "./db";
 import { NotFound, UserError } from "./errors";
 import { mail } from "./notify";
@@ -163,7 +163,7 @@ export async function calendar(professionalId: string, fromDay: string, days: nu
   const startOf = (day: string) => zonedToUtc(day, 0, pro.timezone) ?? zonedToUtc(day, 60, pro.timezone)!;
   const between = { gte: startOf(fromDay), lt: startOf(addDays(fromDay, days)) };
   const [appointments, events, hours] = await Promise.all([
-    db.appointment.findMany({ where: { professionalId, startAt: between, status: { in: [...ACTIVE, "COMPLETED"] } }, include: { patient: true, service: true }, orderBy: { startAt: "asc" } }),
+    db.appointment.findMany({ where: { professionalId, startAt: between, status: { in: [...ACTIVE, "COMPLETED"] } }, include: { patient: true, service: true, workplace: true }, orderBy: { startAt: "asc" } }),
     db.calendarEvent.findMany({ where: { professionalId, startAt: between }, orderBy: { startAt: "asc" } }),
     db.workingHours.findMany({ where: { professionalId }, orderBy: [{ weekday: "asc" }, { startMin: "asc" }] }),
   ]);
@@ -202,13 +202,14 @@ export async function deleteEvent(professionalId: string, id: string) {
 
 export const listHours = (professionalId: string) => db.workingHours.findMany({ where: { professionalId }, orderBy: [{ weekday: "asc" }, { startMin: "asc" }] });
 
-export async function addHours(professionalId: string, weekdays: number[], startMin: number, endMin: number) {
+export async function addHours(professionalId: string, weekdays: number[], startMin: number, endMin: number, workplaceId?: string | null) {
+  if (workplaceId && !(await db.workplace.findFirst({ where: { id: workplaceId, professionalId, archivedAt: null } }))) throw new NotFound();
   if (!weekdays.length || weekdays.some((d) => !Number.isInteger(d) || d < 1 || d > 7)) throw new UserError("Marca al menos un día.");
   if (endMin <= startMin) throw new UserError("La hora de fin debe ser posterior a la de inicio.");
   if (startMin % STEP || endMin % STEP) throw new UserError("Las horas van de 5 en 5 minutos.");
   const current = await listHours(professionalId);
   if (current.some((h) => weekdays.includes(h.weekday) && startMin < h.endMin && endMin > h.startMin)) throw new UserError("Se solapa con una franja que ya existe.");
-  await db.$transaction(weekdays.map((weekday) => db.workingHours.create({ data: { professionalId, weekday, startMin, endMin } })));
+  await db.$transaction(weekdays.map((weekday) => db.workingHours.create({ data: { professionalId, weekday, startMin, endMin, workplaceId: workplaceId || null } })));
 }
 
 export async function removeHours(professionalId: string, id: string) {
@@ -217,12 +218,16 @@ export async function removeHours(professionalId: string, id: string) {
 
 export const listServices = (professionalId: string) => db.service.findMany({ where: { professionalId, archivedAt: null }, orderBy: { name: "asc" } });
 
-export async function saveService(professionalId: string, input: { name: string; description?: string; durationMin: number; priceCents: number; isPublic: boolean }) {
+export async function saveService(professionalId: string, input: { name: string; description?: string; durationMin: number; priceCents: number; isPublic: boolean }, id?: string) {
   const name = input.name.trim();
   if (!name || name.length > 80) throw new UserError("El nombre va de 1 a 80 caracteres.");
   if (!Number.isInteger(input.durationMin) || input.durationMin < STEP || input.durationMin > 480 || input.durationMin % STEP) throw new UserError("La duración va de 5 a 480 minutos, de 5 en 5.");
   if (!Number.isInteger(input.priceCents) || input.priceCents < 0) throw new UserError("El precio no puede ser negativo.");
-  return db.service.create({ data: { ...input, name, description: input.description?.trim() || null, professionalId } });
+  const data = { ...input, name, description: input.description?.trim() || null };
+  if (!id) return db.service.create({ data: { ...data, professionalId } });
+  // Las citas ya dadas conservan su hora y duración.
+  const done = await db.service.updateMany({ where: { id, professionalId, archivedAt: null }, data });
+  if (!done.count) throw new NotFound();
 }
 
 export async function archiveService(professionalId: string, id: string) {
@@ -232,4 +237,34 @@ export async function archiveService(professionalId: string, id: string) {
 export async function saveBooking(professionalId: string, enabled: boolean, requestTtlHours: number) {
   if (!Number.isInteger(requestTtlHours) || requestTtlHours < 1 || requestTtlHours > 336) throw new UserError("El plazo va de 1 a 336 horas.");
   await db.professional.update({ where: { id: professionalId }, data: { bookingEnabled: enabled, requestTtlHours } });
+}
+
+// ───── Centros de trabajo ─────
+
+export const listWorkplaces = (professionalId: string) => db.workplace.findMany({ where: { professionalId, archivedAt: null }, orderBy: { name: "asc" } });
+
+export async function saveWorkplace(professionalId: string, name: string, address?: string) {
+  const clean = name.trim();
+  if (!clean || clean.length > 80) throw new UserError("El nombre va de 1 a 80 caracteres.");
+  return db.workplace.create({ data: { professionalId, name: clean, address: address?.trim().slice(0, 200) || null } });
+}
+
+export async function archiveWorkplace(professionalId: string, id: string) {
+  const done = await db.workplace.updateMany({ where: { id, professionalId }, data: { archivedAt: new Date() } });
+  if (!done.count) throw new NotFound();
+  await db.workingHours.updateMany({ where: { workplaceId: id, professionalId }, data: { workplaceId: null } });
+}
+
+// El centro de una cita es el de la franja de trabajo en la que empieza.
+export async function assignWorkplaces(professionalId: string) {
+  const pro = await db.professional.findUniqueOrThrow({ where: { id: professionalId } });
+  const hours = await db.workingHours.findMany({ where: { professionalId, workplaceId: { not: null } } });
+  if (!hours.length) return;
+  const pending = await db.appointment.findMany({ where: { professionalId, workplaceId: null, startAt: { gt: new Date() } } });
+  for (const a of pending) {
+    const { day, min } = zonedParts(a.startAt, pro.timezone);
+    const weekday = ((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+    const match = hours.find((h) => h.weekday === weekday && min >= h.startMin && min < h.endMin);
+    if (match) await db.appointment.update({ where: { id: a.id }, data: { workplaceId: match.workplaceId } });
+  }
 }

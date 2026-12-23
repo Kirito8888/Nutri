@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { branding } from "@/server/branding";
 import { listSecretaries } from "@/server/practice";
+import { smtpConfig } from "@/server/smtp";
+import { editSmtp, sendTest } from "../extra-actions";
 import { dropSecretary, newSecretary } from "../practice-actions";
 import { ActionForm } from "@/components/action-form";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/field";
@@ -23,6 +25,7 @@ export default async function SettingsPage() {
   const hidden = pro.hiddenFormFields as string[];
   const brand = await branding(pro.id);
   const secretaries = await listSecretaries(pro.id);
+  const smtp = await smtpConfig(pro.id);
   const [all, types, ranges] = await Promise.all([listTypes(), visibleTypes(pro.id), measureRanges(pro.id)]);
   return (
     <>
@@ -112,6 +115,20 @@ export default async function SettingsPage() {
             <Input label="Correo" name="email" type="email" required />
           </div>
         </ActionForm>
+      </CollapsibleCard>
+      <CollapsibleCard title="Correo saliente">
+        <p className="mb-3 text-text-muted">{smtp ? "Los avisos nuevos se envían desde tu cuenta." : "Sin configurar, los avisos se quedan en la bandeja local."} Muchos proveedores piden una «contraseña de aplicación». Los enlaces de los correos solo abren en este equipo.</p>
+        <ActionForm key={smtp?.host ?? "sin"} action={editSmtp} submit="Guardar correo" variant="secondary">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="Servidor SMTP" name="host" defaultValue={smtp?.host} placeholder="smtp.tuproveedor.com" />
+            <Input label="Puerto" name="port" inputMode="numeric" defaultValue={smtp?.port ?? 587} />
+            <Input label="Usuario" name="user" defaultValue={smtp?.user} autoComplete="off" />
+            <Input label="Contraseña" name="password" type="password" autoComplete="new-password" hint={smtp ? "En blanco: se mantiene." : undefined} />
+            <Input label="Remitente" name="from" type="email" defaultValue={smtp?.from} />
+          </div>
+          <Checkbox label="Quitar el correo saliente" name="remove" />
+        </ActionForm>
+        {smtp && <ActionForm action={sendTest} submit="Enviarme un correo de prueba" variant="ghost" size="sm" className="mt-3" />}
       </CollapsibleCard>
       <Card title="Exportar datos">
         <p className="mb-3 text-text-muted">Archivos CSV con datos de salud: guárdalos en un lugar seguro y bórralos cuando no los necesites.</p>

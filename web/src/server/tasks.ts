@@ -2,6 +2,7 @@ import { formatWhen } from "@/lib/dates";
 import { expireRequests } from "./agenda";
 import { db } from "./db";
 import { mail } from "./notify";
+import { flushOutbox } from "./smtp";
 
 // Avisa de las citas de las próximas 24 horas, una sola vez por hora de cita.
 export async function sendReminders(now = new Date()) {
@@ -28,5 +29,7 @@ export async function cleanUp(now = new Date()) {
 }
 
 export async function runTasks(now = new Date()) {
-  return { expired: await expireRequests(now), reminders: await sendReminders(now), cleaned: await cleanUp(now) };
+  const done = { expired: await expireRequests(now), reminders: await sendReminders(now), cleaned: await cleanUp(now) };
+  await flushOutbox();
+  return done;
 }
