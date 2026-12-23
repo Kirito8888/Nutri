@@ -41,6 +41,12 @@ export default async function TipsPage({ params }: { params: Promise<{ id: strin
           <Select label="Tipo" name="kind">{Object.entries(TIP_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
           <Input label="Título" name="title" maxLength={120} required placeholder="Dos litros de agua al día" />
           <Textarea label="Detalle (opcional)" name="body" maxLength={2000} />
+          <div className="grid gap-3 sm:grid-cols-4">
+            <Input label="Agua al día" name="ml" unit="ml" inputMode="numeric" hint="Solo para «Agua»." />
+            <Input label="MET" name="met" inputMode="decimal" hint="Solo actividad." />
+            <Input label="Minutos" name="minutes" inputMode="numeric" hint="Solo actividad." />
+            <Input label="Veces por semana" name="perWeek" inputMode="numeric" hint="Solo actividad." />
+          </div>
         </ActionForm>
       </Card>
       {templates.length > 0 && (

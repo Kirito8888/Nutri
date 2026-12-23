@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { DayCell, DayLegend, NutrientMeter } from "@/components/ui/nutrition";
 import { Badge, Card } from "@/components/ui/surface";
-import { formatDay, formatTime, today } from "@/lib/dates";
+import { formatDay, formatTime, isDay, today } from "@/lib/dates";
+import { habitsOn } from "@/server/habits";
 import { deviations } from "@/lib/nutrition/compliance";
 import { sum } from "@/lib/nutrition/nutrients";
 import { eatenTotals, mealsOn, monthSummary, plannedMeals } from "@/server/diary";
@@ -17,9 +18,9 @@ const shift = (month: string, by: number) => new Date(Date.UTC(Number(month.slic
 export default async function FollowUpPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ dia?: string }> }) {
   const { pro, patient } = await loadPatient(params);
   const { dia } = await searchParams;
-  const selected = dia && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(dia) ? dia : today();
+  const selected = isDay(dia) ? dia : today();
   const month = selected.slice(0, 7);
-  const [days, meals, planned] = await Promise.all([monthSummary(pro.id, patient.id, month), mealsOn(patient.id, selected), plannedMeals(patient.id, selected)]);
+  const [days, meals, planned, habits] = await Promise.all([monthSummary(pro.id, patient.id, month), mealsOn(patient.id, selected), plannedMeals(patient.id, selected), habitsOn(patient.id, selected)]);
   const eaten = eatenTotals(meals.flatMap((m) => m.items));
   const goal = sum(planned.map((m) => m.totals));
   const count = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
@@ -55,6 +56,12 @@ export default async function FollowUpPage({ params, searchParams }: { params: P
             <NutrientMeter label="Hidratos" value={eaten.carbohydrate} target={goal.carbohydrate ?? undefined} unit="g" series="carbs" />
             <NutrientMeter label="Grasas" value={eaten.fat} target={goal.fat ?? undefined} unit="g" series="fat" />
             <p className="text-xs text-text-muted">Suma lo apuntado con alimentos; las fotos sueltas no cuentan.</p>
+          </div>
+        )}
+        {(habits.water.length > 0 || habits.activity.length > 0) && (
+          <div className="mb-3">
+            {habits.waterTotal > 0 && <p>Agua: {num.format(habits.waterTotal / 1000)} l{habits.waterGoal && ` de ${num.format(habits.waterGoal / 1000)}`}</p>}
+            {habits.activity.map((a) => <p key={a.id} className="break-words">Actividad: {a.name}, {a.minutes} min{a.kcal !== null && ` (${Math.round(a.kcal)} kcal)`}</p>)}
           </div>
         )}
         {meals.length ? (

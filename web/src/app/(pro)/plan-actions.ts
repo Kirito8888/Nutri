@@ -173,7 +173,14 @@ export const dropListItem = async (id: string) => tap((pro) => removeFromList(pr
 export const dropList = async (id: string) => tap((pro) => deleteList(pro, id));
 
 export async function newTip(patientId: string, _: FormState, form: FormData) {
-  return act(form, (pro) => addTip(pro, patientId, z.enum(["ACTIVITY", "AVOID", "WATER", "GENERAL"]).parse(form.get("kind")), String(form.get("title")), String(form.get("body") ?? "")));
+  return act(form, (pro) => {
+    const kind = z.enum(["ACTIVITY", "AVOID", "WATER", "GENERAL"]).parse(form.get("kind"));
+    const number = (name: string, label: string, max: number) => (String(form.get(name) ?? "").trim() ? decimal(label, 1, max).parse(form.get(name)) : undefined);
+    const data = kind === "WATER" ? { ml: number("ml", "Agua", 6000) }
+      : kind === "ACTIVITY" ? { met: number("met", "MET", 25), minutes: number("minutes", "Minutos", 600), perWeek: number("perWeek", "Veces", 21) }
+      : undefined;
+    return addTip(pro, patientId, kind, String(form.get("title")), String(form.get("body") ?? ""), data && JSON.parse(JSON.stringify(data)));
+  });
 }
 export async function useTipTemplate(patientId: string, _: FormState, form: FormData) {
   return act(form, (pro) => applyTipTemplate(pro, patientId, String(form.get("templateId"))));

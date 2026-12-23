@@ -6,7 +6,11 @@ import { Badge, Card, EmptyState } from "@/components/ui/surface";
 import { MealLines } from "@/components/plan-sheet";
 import { formatDay, formatTime, formatWhen, today, weekdayBit } from "@/lib/dates";
 import { patientAppointments } from "@/server/booking";
-import { kcal } from "@/lib/text";
+import { ActionForm } from "@/components/action-form";
+import { Checkbox, Select, Textarea } from "@/components/ui/field";
+import { kcal, num } from "@/lib/text";
+import { habitsOn, visitToReview } from "@/server/habits";
+import { review } from "../habit-actions";
 import { mealsOn } from "@/server/diary";
 import { currentPublication } from "@/server/plans";
 import { requirePatient } from "@/server/session";
@@ -17,7 +21,7 @@ export const metadata = { title: "Hoy · Racio" };
 export default async function TodayPage() {
   const patient = await requirePatient();
   const day = today();
-  const [pub, logged, visits] = await Promise.all([currentPublication(patient.id), mealsOn(patient.id, day), patientAppointments(patient.id)]);
+  const [pub, logged, visits, habits, toReview] = await Promise.all([currentPublication(patient.id), mealsOn(patient.id, day), patientAppointments(patient.id), habitsOn(patient.id, day), visitToReview(patient.id)]);
   const visit = visits[0];
   const meals = pub?.snapshot.days.find((d) => d.mask & weekdayBit(day))?.meals ?? [];
   return (
@@ -36,6 +40,20 @@ export default async function TodayPage() {
               <ConfirmDelete label="No podré asistir" text="No podré asistir" confirm="Anular la cita" action={answerVisit.bind(null, visit.id, false)} />
             </div>
           )}
+        </Card>
+      )}
+      <Card title="Agua y actividad" action={<Link href="/mi/habitos" className="font-semibold text-accent">Apuntar</Link>}>
+        <p>{num.format(habits.waterTotal / 1000)} l de agua{habits.waterGoal && ` de ${num.format(habits.waterGoal / 1000)}`} · {habits.activity.reduce((t, a) => t + a.minutes, 0)} min de actividad</p>
+        <p className="mt-2"><Link href="/mi/compra" className="font-semibold text-accent">Lista de la compra</Link></p>
+      </Card>
+      {toReview && (
+        <Card title="¿Qué tal la consulta?">
+          <p className="mb-2 text-text-muted">{formatWhen(toReview.startAt, toReview.professional.timezone)}</p>
+          <ActionForm action={review.bind(null, toReview.id)} submit="Enviar valoración" variant="secondary">
+            <Select label="Puntuación" name="score" defaultValue="10">{Array.from({ length: 10 }, (_, i) => <option key={i} value={10 - i}>{10 - i}</option>)}</Select>
+            <Textarea label="Comentario (opcional)" name="comment" rows={2} maxLength={1000} />
+            <Checkbox label="Enviarla sin mi nombre" name="anonymous" />
+          </ActionForm>
         </Card>
       )}
       {!pub && <EmptyState icon={<Utensils className="size-8" />} title="Todavía no tienes plan" hint="Aparecerá aquí cuando tu nutricionista lo publique." />}
