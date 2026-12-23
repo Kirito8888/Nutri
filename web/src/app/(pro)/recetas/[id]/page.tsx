@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { recipePhoto } from "@/server/branding";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { FoodPicker } from "@/components/food-picker";
@@ -8,7 +10,7 @@ import { kcal, num } from "@/lib/text";
 import { NotFound } from "@/server/errors";
 import { getRecipe, recipeServing } from "@/server/recipes";
 import { requireProfessional } from "@/server/session";
-import { dropIngredient, dropRecipe, newIngredient, writeRecipe } from "../../plan-actions";
+import { changeRecipePhoto, dropIngredient, dropRecipe, dropRecipePhoto, newIngredient, writeRecipe } from "../../plan-actions";
 
 export default async function RecipePage({ params }: { params: Promise<{ id: string }> }) {
   const pro = await requireProfessional();
@@ -16,12 +18,26 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
     if (e instanceof NotFound) notFound();
     throw e;
   });
+  const photo = await recipePhoto(pro.id, recipe.id);
   const serving = recipeServing(recipe);
   const n = serving.nutrients;
   const g = (v: number | null) => (v === null ? "sin dato" : `${num.format(v)} g`);
   return (
     <>
       <h1 className="text-xl break-words">{recipe.name}</h1>
+      <p><Link href={`/imprimir/receta/${recipe.id}?nutricion=1`} className="font-semibold text-accent">Imprimir con valores nutricionales</Link> · <Link href={`/imprimir/receta/${recipe.id}`} className="font-semibold text-accent">sin valores</Link></p>
+      <Card title="Foto">
+        {photo && (
+          <div className="mb-3 flex items-start gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- incrustada */}
+            <img src={photo} alt={`Foto de ${recipe.name}`} className="max-h-48 rounded-md" />
+            <ConfirmDelete label="Quitar la foto" action={dropRecipePhoto.bind(null, recipe.id)} />
+          </div>
+        )}
+        <ActionForm action={changeRecipePhoto.bind(null, recipe.id)} submit="Guardar foto" variant="secondary">
+          <Input label="Imagen (JPG, PNG o WEBP)" name="photo" type="file" accept=".jpg,.jpeg,.png,.webp" />
+        </ActionForm>
+      </Card>
       <Card title="Ingredientes">
         <ul className="mb-3 divide-y divide-border">
           {recipe.ingredients.map((i) => (

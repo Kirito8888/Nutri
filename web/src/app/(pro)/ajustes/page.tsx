@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ConfirmDelete } from "@/components/confirm-button";
+import { branding } from "@/server/branding";
 import { ActionForm } from "@/components/action-form";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/field";
 import { Card, CollapsibleCard } from "@/components/ui/surface";
@@ -9,7 +11,7 @@ import { editSections } from "../plan-actions";
 import { db } from "@/server/db";
 import { requireProfessional } from "@/server/session";
 import { FORM_QUESTIONS, TIMEZONES } from "@/server/settings";
-import { editFormQuestions, editPassword, editProfile } from "../manage-actions";
+import { dropLogo, editBranding, editFormQuestions, editPassword, editProfile } from "../manage-actions";
 
 export const metadata = { title: "Ajustes · Racio" };
 
@@ -17,6 +19,7 @@ export default async function SettingsPage() {
   const pro = await requireProfessional();
   const account = await db.user.findUniqueOrThrow({ where: { id: pro.userId }, select: { email: true } });
   const hidden = pro.hiddenFormFields as string[];
+  const brand = await branding(pro.id);
   const [all, types, ranges] = await Promise.all([listTypes(), visibleTypes(pro.id), measureRanges(pro.id)]);
   return (
     <>
@@ -33,6 +36,21 @@ export default async function SettingsPage() {
               {TIMEZONES.map((z) => <option key={z} value={z}>{z.replaceAll("_", " ")}</option>)}
             </Select>
           </div>
+        </ActionForm>
+      </Card>
+      <Card title="Tu marca en los documentos">
+        {brand.logo && (
+          <div className="mb-3 flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- incrustada */}
+            <img src={brand.logo} alt="Tu logo actual" className="max-h-16 max-w-40 object-contain" />
+            <ConfirmDelete label="Quitar el logo" action={dropLogo} />
+          </div>
+        )}
+        <ActionForm action={editBranding} submit="Guardar marca" variant="secondary">
+          <Input label="Logo (JPG, PNG o WEBP)" name="logo" type="file" accept=".jpg,.jpeg,.png,.webp" />
+          <Checkbox label="Usar un color propio en los documentos" name="useColor" defaultChecked={!!brand.color} />
+          <Input label="Color" name="color" type="color" defaultValue={brand.color ?? "#7a2f6b"} />
+          <Textarea label="Pie de los documentos" name="footer" rows={2} maxLength={300} defaultValue={brand.footer ?? ""} />
         </ActionForm>
       </Card>
       <Card title="Agenda y reservas">

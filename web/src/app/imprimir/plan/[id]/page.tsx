@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { PrintFooter, PrintHeader } from "@/components/print-header";
 import { PlanSheet } from "@/components/plan-sheet";
 import { PrintControls } from "@/components/print-controls";
 import { Button } from "@/components/ui/button";
@@ -34,12 +35,9 @@ export default async function PrintPlanPage({ params, searchParams }: { params: 
           <Button type="submit" variant="secondary" size="sm">Actualizar vista</Button>
         </form>
       </div>
-      <header>
-        <p className="font-semibold text-accent">{pro.name}</p>
-        <h1 className="text-xl break-words">{patient ? `Plan de alimentación de ${patient.name}` : plan.name}</h1>
-        <p className="text-text-muted">{formatDay(today(pro.timezone))}</p>
-      </header>
+      <PrintHeader professionalId={pro.id} title={patient ? `Plan de alimentación de ${patient.name}` : plan.name} subtitle={formatDay(today(pro.timezone))} />
       <PlanSheet snapshot={snapshot} nutrition={shown("analisis")} recipes={shown("recetas")} tips={shown("pautas")} />
+      <PrintFooter professionalId={pro.id} />
     </main>
   );
 }

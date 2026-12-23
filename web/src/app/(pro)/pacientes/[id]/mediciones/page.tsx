@@ -1,4 +1,5 @@
 import { Ruler } from "lucide-react";
+import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { TrendChart } from "@/components/trend-chart";
@@ -27,6 +28,7 @@ export default async function MeasurementsPage({ params }: { params: Promise<{ i
 
   return (
     <>
+      <p><Link href={`/imprimir/mediciones/${patient.id}`} className="font-semibold text-accent">Imprimir las mediciones o guardarlas en PDF</Link></p>
       <Card title="Registrar">
         <ActionForm action={addMeasurements.bind(null, patient.id)} submit="Registrar medidas">
           <Input label="Fecha" name="measuredOn" type="date" defaultValue={today()} max={today()} required />

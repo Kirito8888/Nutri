@@ -8,7 +8,7 @@ import { getPatient } from "./patients";
 
 export const MAX_BYTES = 10 * 1024 * 1024;
 
-const root = () => resolve(/* turbopackIgnore: true */ process.cwd(), process.env.STORAGE_DIR ?? "storage");
+export const storageRoot = () => resolve(/* turbopackIgnore: true */ process.cwd(), process.env.STORAGE_DIR ?? "storage");
 
 // El tipo se decide por el contenido, nunca por lo que declare el navegador.
 export function sniff(bytes: Uint8Array) {
@@ -27,8 +27,8 @@ export async function saveFile(professionalId: string, patientId: string, catego
   if (!mimeType) throw new UserError("Solo se admiten PDF, JPG, PNG y WEBP.");
   if (imageOnly && !mimeType.startsWith("image/")) throw new UserError("La foto debe ser JPG, PNG o WEBP.");
   const path = randomUUID(); // el nombre del usuario nunca forma parte de la ruta
-  await mkdir(root(), { recursive: true });
-  await writeFile(join(root(), path), bytes);
+  await mkdir(storageRoot(), { recursive: true });
+  await writeFile(join(storageRoot(), path), bytes);
   return db.storedFile.create({
     data: { professionalId, patientId, category, name: name.replace(/[\x00-\x1f\\/]/g, "_").slice(-150) || "archivo", mimeType, sizeBytes: bytes.length, path },
   });
@@ -47,7 +47,7 @@ async function owned(professionalId: string, id: string) {
 
 export async function openFile(professionalId: string, id: string) {
   const file = await owned(professionalId, id);
-  return { ...file, bytes: await readFile(join(root(), file.path)) };
+  return { ...file, bytes: await readFile(join(storageRoot(), file.path)) };
 }
 
 export async function deleteFile(professionalId: string, id: string) {
@@ -60,12 +60,12 @@ export async function removeFile(id: string) {
   const file = await db.storedFile.findUnique({ where: { id } });
   if (!file) return;
   await db.storedFile.delete({ where: { id } });
-  await rm(join(root(), file.path), { force: true });
+  await rm(join(storageRoot(), file.path), { force: true });
 }
 
 // El paciente solo abre sus fotos del diario y los adjuntos de su conversación.
 export async function openPatientFile(patientId: string, id: string) {
   const file = await db.storedFile.findFirst({ where: { id, patientId, category: { in: ["DIARY_PHOTO", "MESSAGE_ATTACHMENT"] } } });
   if (!file) throw new NotFound();
-  return { ...file, bytes: await readFile(join(root(), file.path)) };
+  return { ...file, bytes: await readFile(join(storageRoot(), file.path)) };
 }

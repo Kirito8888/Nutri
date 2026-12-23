@@ -1,5 +1,9 @@
 "use server";
 
+import { setRecipePhoto } from "@/server/branding";
+import { UserError } from "@/server/errors";
+import { upload } from "@/server/upload";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -177,3 +181,12 @@ export async function useTipTemplate(patientId: string, _: FormState, form: Form
 export const dropTip = async (id: string) => tap((pro) => removeTip(pro, id));
 export const keepTip = async (id: string) => tap((pro) => saveTipAsTemplate(pro, id));
 export const dropTipTemplate = async (id: string) => tap((pro) => removeTipTemplate(pro, id));
+
+export async function changeRecipePhoto(id: string, _: FormState, form: FormData) {
+  return act(form, async (pro) => {
+    const photo = await upload(form, "photo");
+    if (!photo) throw new UserError("Elige una imagen.");
+    await setRecipePhoto(pro, id, photo);
+  }, "Foto guardada.");
+}
+export const dropRecipePhoto = async (id: string) => tap((pro) => setRecipePhoto(pro, id, null));

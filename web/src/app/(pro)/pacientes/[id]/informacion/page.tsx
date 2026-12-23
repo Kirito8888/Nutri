@@ -1,4 +1,5 @@
 import { Download } from "lucide-react";
+import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { FileUpload } from "@/components/file-upload";
@@ -37,6 +38,7 @@ export default async function InfoPage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
+      <p><Link href={`/imprimir/ficha/${patient.id}`} className="font-semibold text-accent">Imprimir la ficha o guardarla en PDF</Link></p>
       <Card title="Consulta">
         {current ? (
           <ActionForm key={current.id} action={writeConsultation.bind(null, current.id)} submit="Guardar notas">

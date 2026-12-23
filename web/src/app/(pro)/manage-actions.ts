@@ -1,5 +1,9 @@
 "use server";
 
+import { upload } from "@/server/upload";
+
+import { removeLogo, setBranding } from "@/server/branding";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -80,4 +84,18 @@ export async function editPassword(_: FormState, form: FormData) {
     await changePassword(pro.userId, String(form.get("password")), String(form.get("next")));
     await createSession(pro.userId);
   }, "Contraseña cambiada.");
+}
+
+export async function editBranding(_: FormState, form: FormData) {
+  return run(form, async () => {
+    const pro = await requireProfessional();
+    await setBranding(pro.id, { color: form.get("useColor") === "on" ? String(form.get("color")) : null, footer: String(form.get("footer") ?? ""), logo: await upload(form, "logo") });
+    revalidatePath("/", "layout");
+    return { ok: "Documentos actualizados." };
+  });
+}
+export async function dropLogo() {
+  const pro = await requireProfessional();
+  await removeLogo(pro.id);
+  revalidatePath("/", "layout");
 }
