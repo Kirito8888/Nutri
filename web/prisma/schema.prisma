@@ -21,6 +21,7 @@ datasource db {
 enum UserRole {
   PROFESSIONAL
   PATIENT
+  SECRETARY
 }
 
 enum TokenKind {

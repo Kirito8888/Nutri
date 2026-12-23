@@ -24,7 +24,7 @@ export async function login(_: FormState, form: FormData) {
     const input = parse(z.object({ email, password: z.string().min(1, "Escribe la contraseña.").max(200) }), form);
     const user = await checkCredentials(input.email, input.password);
     await createSession(user.id);
-    redirect(user.role === "PATIENT" ? "/mi" : "/inicio");
+    redirect("/");
   });
 }
 
@@ -55,6 +55,6 @@ export async function chooseNewPassword(token: string, _: FormState, form: FormD
     const input = parse(z.object({ password }), form);
     const user = await resetPassword(token, input.password);
     await createSession(user.id);
-    redirect(user.role === "PATIENT" ? "/mi" : "/inicio");
+    redirect("/");
   });
 }

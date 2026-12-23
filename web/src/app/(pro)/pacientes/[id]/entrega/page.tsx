@@ -11,6 +11,7 @@ import { cancelScheduled } from "../../../plan-actions";
 import { invite } from "../../../actions";
 import { savePermissions, sendPlan } from "../../../manage-actions";
 import { loadPatient } from "../load";
+import { temporaryAccess } from "../../../practice-actions";
 
 export default async function DeliveryPage({ params }: { params: Promise<{ id: string }> }) {
   const { pro, patient } = await loadPatient(params);
@@ -56,7 +57,12 @@ export default async function DeliveryPage({ params }: { params: Promise<{ id: s
       </Card>
       <Card title="Acceso del paciente">
         {patient.userId ? <Alert tone="success">Ya tiene su acceso creado.</Alert>
-          : <ActionForm action={invite.bind(null, patient.id)} submit="Crear invitación" />}
+          : (
+            <div className="flex flex-col gap-3">
+              <ActionForm action={invite.bind(null, patient.id)} submit="Crear invitación" />
+              <ActionForm action={temporaryAccess.bind(null, patient.id)} submit="Crear acceso con contraseña temporal" variant="secondary" />
+            </div>
+          )}
       </Card>
     </>
   );

@@ -1,4 +1,4 @@
-import { Apple, ArrowLeftRight, CalendarDays, ChefHat, Copy, Home, LogOut, MessageCircle, Settings, Users } from "lucide-react";
+import { Activity, Apple, ArrowLeftRight, CalendarDays, ChefHat, Copy, Home, LogOut, MessageCircle, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { IconButton } from "@/components/ui/button";
 import { unreadForProfessional } from "@/server/messages";
@@ -15,6 +15,7 @@ export default async function ProLayout({ children }: { children: React.ReactNod
         inicio: <Home aria-hidden className="size-5" />,
         agenda: <CalendarDays aria-hidden className="size-5" />,
         mensajes: <MessageCircle aria-hidden className="size-5" />,
+        seguimiento: <Activity aria-hidden className="size-5" />,
         pacientes: <Users aria-hidden className="size-5" />,
         alimentos: <Apple aria-hidden className="size-5" />,
         recetas: <ChefHat aria-hidden className="size-5" />,

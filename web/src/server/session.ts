@@ -26,7 +26,7 @@ export async function currentUser() {
   if (!token) return null;
   const s = await db.session.findUnique({
     where: { tokenHash: hashToken(token) },
-    include: { user: { include: { professional: true, patient: true } } },
+    include: { user: { include: { professional: true, patient: true, secretary: { include: { professional: true } } } } },
   });
   return s && s.expiresAt > new Date() ? s.user : null;
 }
@@ -41,4 +41,11 @@ export async function requirePatient() {
   const user = await currentUser();
   if (!user?.patient || user.patient.archivedAt) redirect("/entrar");
   return { ...user.patient, userId: user.id };
+}
+
+// La secretaría trabaja en nombre del profesional, solo en sus pantallas (agenda y altas).
+export async function requireSecretary() {
+  const user = await currentUser();
+  if (!user?.secretary) redirect("/entrar");
+  return { ...user.secretary.professional, secretaryName: user.secretary.name, userId: user.id };
 }

@@ -4,7 +4,10 @@ import { ActionForm } from "@/components/action-form";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { FileUpload } from "@/components/file-upload";
 import { Button } from "@/components/ui/button";
-import { Input, Select, Textarea } from "@/components/ui/field";
+import { Checkbox, Input, Select, Textarea } from "@/components/ui/field";
+import { db } from "@/server/db";
+import { listTags } from "@/server/practice";
+import { tagPatient } from "../../../practice-actions";
 import { Alert, Card, CollapsibleCard } from "@/components/ui/surface";
 import { CLINICAL_SECTIONS, FIELD_MAX } from "@/lib/clinical";
 import { formatDay, today } from "@/lib/dates";
@@ -29,6 +32,8 @@ export default async function InfoPage({ params }: { params: Promise<{ id: strin
     listConsultations(pro.id, patient.id),
   ]);
   const preg = patient.lastPeriodOn ? pregnancy(patient.lastPeriodOn, today()) : null;
+  const tags = await listTags(pro.id);
+  const mine = (await db.patientTag.findMany({ where: { patientId: patient.id } })).map((t) => t.tagId);
   const current = consultations.find((c) => !c.finishedAt);
   const past = consultations.filter((c) => c.finishedAt);
   const answered = forms.find((f) => f.completedAt);
@@ -86,6 +91,14 @@ export default async function InfoPage({ params }: { params: Promise<{ id: strin
           {preg && <p className="mb-3 font-semibold">Semana {preg.week} · trimestre {preg.trimester}</p>}
           <ActionForm key={patient.lastPeriodOn ?? ""} action={savePregnancy.bind(null, patient.id)} submit="Guardar" variant="secondary">
             <Input label="Fecha de la última regla" name="lastPeriodOn" type="date" max={today()} defaultValue={patient.lastPeriodOn ?? ""} hint="En blanco si no está embarazada." />
+          </ActionForm>
+        </CollapsibleCard>
+      )}
+
+      {tags.length > 0 && (
+        <CollapsibleCard title="Etiquetas">
+          <ActionForm key={mine.join()} action={tagPatient.bind(null, patient.id)} submit="Guardar etiquetas" variant="secondary">
+            <fieldset className="flex flex-wrap gap-x-4"><legend className="sr-only">Etiquetas</legend>{tags.map((t) => <Checkbox key={t.id} label={t.name} name="tag" value={t.id} defaultChecked={mine.includes(t.id)} />)}</fieldset>
           </ActionForm>
         </CollapsibleCard>
       )}

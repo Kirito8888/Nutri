@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { branding } from "@/server/branding";
+import { listSecretaries } from "@/server/practice";
+import { dropSecretary, newSecretary } from "../practice-actions";
 import { ActionForm } from "@/components/action-form";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/field";
 import { Card, CollapsibleCard } from "@/components/ui/surface";
@@ -20,6 +22,7 @@ export default async function SettingsPage() {
   const account = await db.user.findUniqueOrThrow({ where: { id: pro.userId }, select: { email: true } });
   const hidden = pro.hiddenFormFields as string[];
   const brand = await branding(pro.id);
+  const secretaries = await listSecretaries(pro.id);
   const [all, types, ranges] = await Promise.all([listTypes(), visibleTypes(pro.id), measureRanges(pro.id)]);
   return (
     <>
@@ -93,6 +96,23 @@ export default async function SettingsPage() {
           <Textarea label="Una por línea" name="sections" rows={5} defaultValue={(pro.mealSections as string[]).join("\n")} />
         </ActionForm>
       </Card>
+      <CollapsibleCard title="Secretaría">
+        <p className="mb-3 text-text-muted">Entra con su propia cuenta y solo ve la agenda y los datos de contacto: nunca la historia clínica.</p>
+        <ul className="mb-3 divide-y divide-border">
+          {secretaries.map((s) => (
+            <li key={s.id} className="flex items-center justify-between gap-3 py-1">
+              <span className="break-all">{s.name} · {s.user.email}</span>
+              <ConfirmDelete label={`Quitar el acceso de ${s.name}`} action={dropSecretary.bind(null, s.id)} />
+            </li>
+          ))}
+        </ul>
+        <ActionForm action={newSecretary} submit="Crear acceso" variant="secondary">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="Nombre" name="name" required />
+            <Input label="Correo" name="email" type="email" required />
+          </div>
+        </ActionForm>
+      </CollapsibleCard>
       <Card title="Exportar datos">
         <p className="mb-3 text-text-muted">Archivos CSV con datos de salud: guárdalos en un lugar seguro y bórralos cuando no los necesites.</p>
         <ul className="flex flex-col gap-2">
