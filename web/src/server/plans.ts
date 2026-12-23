@@ -6,6 +6,7 @@ import { upgradeSnapshot, type Snapshot, type SnapshotOption } from "@/lib/snaps
 import { num } from "@/lib/text";
 import { ALL_DAYS } from "@/lib/week";
 import { db } from "./db";
+import { currentEnergyPlan, energyPlans } from "./energy";
 import { NotFound, UserError } from "./errors";
 import { per100g, visibleTo } from "./foods";
 import { getPatient } from "./patients";
@@ -78,7 +79,7 @@ export function toView(plan: Plan) {
       });
       return { id: meal.id, name: meal.name, timeMin: meal.timeMin, notes: meal.notes, items, totals: sum(items.map((i) => i.options[0]!.nutrients)) };
     });
-    return { id: day.id, mask: day.weekdayMask, meals, totals: sum(meals.map((m) => m.totals)) };
+    return { id: day.id, mask: day.weekdayMask, energyPlanId: day.energyPlanId, meals, totals: sum(meals.map((m) => m.totals)) };
   });
   return { id: plan.id, name: plan.name, kind: plan.kind, patientId: plan.patientId, days };
 }
@@ -124,7 +125,7 @@ export async function splitDay(professionalId: string, dayId: string, mask: numb
   const source = (await getPlan(professionalId, day.mealPlanId)).days.find((d) => d.id === dayId)!;
   return db.$transaction(async (tx) => {
     const created = await tx.mealPlanDay.create({
-      data: { mealPlanId: day.mealPlanId, weekdayMask: mask, sortOrder: source.sortOrder + 1, meals: { create: source.meals.map(copyMeal) } },
+      data: { mealPlanId: day.mealPlanId, energyPlanId: day.energyPlanId, weekdayMask: mask, sortOrder: source.sortOrder + 1, meals: { create: source.meals.map(copyMeal) } },
     });
     await takeDays(tx, day.mealPlanId, mask, created.id);
     return created.id;
@@ -139,6 +140,14 @@ export async function setDayWeekdays(professionalId: string, dayId: string, mask
     await tx.mealPlanDay.update({ where: { id: dayId }, data: { weekdayMask: mask } });
     await takeDays(tx, day.mealPlanId, mask, dayId);
   });
+}
+
+// Qué planificación energética siguen unos días (null: la general).
+export async function setDayTarget(professionalId: string, dayId: string, energyPlanId: string | null) {
+  const day = await db.mealPlanDay.findFirst({ where: { id: dayId, ...ownDay(professionalId) }, include: { mealPlan: true } });
+  if (!day) throw new NotFound();
+  if (energyPlanId && !(await db.energyPlan.findFirst({ where: { id: energyPlanId, patientId: day.mealPlan.patientId ?? "" } }))) throw new NotFound();
+  await db.mealPlanDay.update({ where: { id: dayId }, data: { energyPlanId } });
 }
 
 // ---------- Comidas ----------
@@ -285,6 +294,7 @@ const templateName = (name: string) => {
   if (!clean || clean.length > 80) throw new UserError("Pon un nombre de hasta 80 caracteres.");
   return clean;
 };
+// Al copiar entre planes no se arrastra la planificación: es de otro paciente.
 const copyDays = (plan: Plan) => plan.days.map((d) => ({ weekdayMask: d.weekdayMask, sortOrder: d.sortOrder, meals: { create: d.meals.map(copyMeal) } }));
 
 export function createTemplate(professionalId: string, name: string) {
@@ -337,15 +347,18 @@ export function zonedMidnight(day: string, timeZone: string) {
 }
 
 // Congela un plan cualquiera: para publicarlo o para imprimirlo.
+const targetOf = (e: { targetKcal: number; carbPct: number; proteinPct: number; fatPct: number }) => ({ kcal: e.targetKcal, carbPct: e.carbPct, proteinPct: e.proteinPct, fatPct: e.fatPct });
+
 export async function planSnapshot(professionalId: string, planId: string): Promise<Snapshot> {
   const plan = await getPlan(professionalId, planId);
   const view = toView(plan);
   const [energy, tips] = plan.patientId
     ? await Promise.all([
-        db.energyPlan.findFirst({ where: { patientId: plan.patientId }, orderBy: { createdAt: "desc" } }),
+        currentEnergyPlan(professionalId, plan.patientId),
         db.recommendation.findMany({ where: { patientId: plan.patientId }, orderBy: { sortOrder: "asc" } }),
       ])
     : [null, []];
+  const targets = plan.patientId ? await energyPlans(professionalId, plan.patientId) : [];
   const recipes: Snapshot["recipes"] = {};
   for (const o of plan.days.flatMap((d) => d.meals).flatMap((m) => m.items).flatMap((i) => i.options)) {
     const r = o.recipe;
@@ -359,12 +372,13 @@ export async function planSnapshot(professionalId: string, planId: string): Prom
         options: i.options.map(({ foodId, recipeId, name, grams, label, nutrients }) => ({ foodId, recipeId, name, grams, label, nutrients })),
       })),
     }));
-    return { mask: d.mask, meals, totals: sum(meals.map((m) => m.totals)) };
+    const own = d.energyPlanId ? targets.find((t) => t.id === d.energyPlanId) : null;
+    return { mask: d.mask, meals, totals: sum(meals.map((m) => m.totals)), ...(own && { target: targetOf(own) }) };
   });
   return {
     version: 2,
     name: plan.name,
-    target: energy && { kcal: energy.targetKcal, carbPct: energy.carbPct, proteinPct: energy.proteinPct, fatPct: energy.fatPct },
+    target: energy && targetOf(energy),
     days,
     recipes,
     tips: tips.map(({ kind, title, body }) => ({ kind, title, body })),

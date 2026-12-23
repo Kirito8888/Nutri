@@ -12,7 +12,8 @@ export type SnapshotOption = {
 };
 export type SnapshotItem = { id: string; options: SnapshotOption[] };
 export type SnapshotMeal = { id: string; name: string; timeMin: number; notes?: string | null; totals: Values; items: SnapshotItem[] };
-export type SnapshotDay = { mask: number; totals: Values; meals: SnapshotMeal[] };
+export type SnapshotTarget = { kcal: number; carbPct: number; proteinPct: number; fatPct: number };
+export type SnapshotDay = { mask: number; totals: Values; meals: SnapshotMeal[]; target?: SnapshotTarget };
 export type SnapshotRecipe = { name: string; servings: number; prepMinutes: number | null; steps: string | null; ingredients: { name: string; grams: number }[] };
 export const TIP_KINDS = { ACTIVITY: "Actividad física", AVOID: "Alimentos a evitar", WATER: "Agua", GENERAL: "Otras pautas" } as const;
 export type Tip = { kind: "ACTIVITY" | "AVOID" | "WATER" | "GENERAL"; title: string; body: string | null };

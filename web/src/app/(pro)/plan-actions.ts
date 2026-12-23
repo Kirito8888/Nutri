@@ -67,6 +67,10 @@ export async function changeDays(dayId: string, _: FormState, form: FormData) {
   return act(form, (pro) => (form.get("mode") === "split" ? plans.splitDay(pro, dayId, mask(form)) : plans.setDayWeekdays(pro, dayId, mask(form))), "Semana actualizada.");
 }
 
+export async function changeDayTarget(dayId: string, _: FormState, form: FormData) {
+  return act(form, (pro) => plans.setDayTarget(pro, dayId, String(form.get("energyPlanId") ?? "") || null), "Objetivo de estos días actualizado.");
+}
+
 export async function publish(patientId: string, _: FormState, form: FormData) {
   const from = String(form.get("from") ?? "");
   return act(form, (pro) => plans.publishPlan(pro, patientId, from ? day.parse(from) : undefined), from ? "Publicación guardada." : "Plan publicado. El paciente ya ve esta versión.");

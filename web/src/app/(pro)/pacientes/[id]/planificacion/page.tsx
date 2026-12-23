@@ -1,51 +1,116 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { ConfirmDelete } from "@/components/confirm-button";
 import { Input, Select } from "@/components/ui/field";
-import { Alert, Card } from "@/components/ui/surface";
+import { Alert, Card, CollapsibleCard } from "@/components/ui/surface";
 import { today } from "@/lib/dates";
-import { ADULT_AGE, ageOn, bmrEquations } from "@/lib/nutrition/equations";
-import { macroGrams } from "@/lib/nutrition/energy";
+import { macroGrams, type Activity } from "@/lib/nutrition/energy";
+import { ADULT_AGE, ageOn, bmrEquations, EER_LEVELS, pregnancy, referenceWeights } from "@/lib/nutrition/equations";
 import { kcal, num } from "@/lib/text";
-import { currentEnergyPlan } from "@/server/energy";
+import { energyPlans, MAX_PLANS } from "@/server/energy";
 import { latest } from "@/server/measurements";
-import { saveEnergy } from "../../../actions";
+import { removeEnergyPlan, saveEnergy } from "../../../actions";
 import { loadPatient } from "../load";
 
-export default async function EnergyPage({ params }: { params: Promise<{ id: string }> }) {
+const show = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(Math.round(v * 10) / 10).replace(".", ","));
+
+export default async function EnergyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ plan?: string }> }) {
   const { pro, patient } = await loadPatient(params);
-  if (ageOn(patient.birthDate, today()) < ADULT_AGE) {
-    return <Alert tone="warning">Es menor de edad. El cálculo automático solo está disponible para personas adultas.</Alert>;
-  }
-  const { weight, height } = await latest(pro.id, patient.id);
+  const age = ageOn(patient.birthDate, today());
+  if (age < ADULT_AGE) return <Alert tone="warning">Es menor de edad. El cálculo automático solo está disponible para personas adultas.</Alert>;
+  const { weight, height, fatFreeMass } = await latest(pro.id, patient.id);
   if (!weight || !height) {
     return <Alert tone="warning">Faltan datos. <Link className="underline" href={`/pacientes/${patient.id}/mediciones`}>Registra el peso y la altura</Link> para calcular.</Alert>;
   }
-  const plan = await currentEnergyPlan(pro.id, patient.id);
-  const grams = plan && macroGrams(plan.targetKcal, plan);
+  const plans = await energyPlans(pro.id, patient.id);
+  const { plan: wanted } = await searchParams;
+  const plan = wanted === "nueva" ? undefined : (plans.find((p) => p.id === wanted) ?? plans.find((p) => p.name === "General") ?? plans[0]);
+  const ref = referenceWeights(patient.sex, height);
+  const preg = patient.lastPeriodOn ? pregnancy(patient.lastPeriodOn, today()) : null;
+  const activities = (plan?.activities ?? []) as Activity[];
+  const method = plan?.method.startsWith("EER") ? "EER" : (plan?.method ?? "PAL");
+  const base = `/pacientes/${patient.id}/planificacion`;
   return (
     <>
-      <Card title="Calcular">
-        <p className="mb-4 text-text-muted">Con {num.format(weight)} kg y {num.format(height)} cm. Son estimaciones: ajústalas según tu criterio.</p>
-        <ActionForm action={saveEnergy.bind(null, patient.id)} submit="Calcular y guardar">
+      {preg && <Alert tone="warning">Embarazo: semana {preg.week} (trimestre {preg.trimester}). Las ecuaciones de esta pantalla no lo tienen en cuenta: usa el ajuste diario según tu criterio.</Alert>}
+      {plans.length > 0 && (
+        <nav aria-label="Planificaciones" className="flex flex-wrap gap-2">
+          {plans.map((p) => (
+            <Link key={p.id} href={`${base}?plan=${p.id}`} aria-current={p.id === plan?.id ? "page" : undefined}
+              className="flex h-10 items-center rounded-pill border border-border-input bg-surface px-4 font-semibold aria-[current=page]:border-accent aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent">{p.name}</Link>
+          ))}
+          {plans.length < MAX_PLANS && <Link href={`${base}?plan=nueva`} className="flex h-10 items-center px-2 font-semibold text-accent">Añadir otra</Link>}
+        </nav>
+      )}
+
+      {plan && (
+        <Card title={`Objetivo: ${plan.name}`} action={plans.length > 1 ? <ConfirmDelete label={`Borrar la planificación ${plan.name}`} action={removeEnergyPlan.bind(null, plan.id)} /> : undefined}>
+          <p className="text-display tabular-nums">{kcal.format(plan.targetKcal)} <span className="text-base text-text-muted">kcal al día</span></p>
+          <p className="text-text-muted">Metabolismo basal estimado: {kcal.format(plan.bmrKcal)} kcal · método {plan.method.startsWith("EER") ? "EER" : plan.method === "MET" ? "TMB × factor + ejercicio" : "TMB × factor"}</p>
+          <dl className="mt-3 grid gap-2 sm:grid-cols-3">
+            {(() => {
+              const g = macroGrams(plan.targetKcal, plan);
+              return ([["Hidratos", g.carbohydrate, plan.carbPct], ["Proteína", g.protein, plan.proteinPct], ["Grasas", g.fat, plan.fatPct]] as const).map(([name, grams, pct]) => (
+                <div key={name}><dt className="text-text-muted">{name}</dt><dd className="font-semibold">{kcal.format(grams)} g · {num.format(pct)} % · {num.format(grams / plan.weightKg)} g/kg</dd></div>
+              ));
+            })()}
+          </dl>
+          {plan.fiberG !== null && <p className="mt-2">Fibra: {num.format(plan.fiberG)} g al día</p>}
+          {plan.targetWeightKg !== null && <p>Peso objetivo: {num.format(plan.targetWeightKg)} kg ({num.format(Math.abs(plan.targetWeightKg - weight))} kg de diferencia)</p>}
+        </Card>
+      )}
+
+      <Card title={plan ? "Recalcular" : "Calcular"}>
+        <p className="mb-4 text-text-muted">Con {num.format(weight)} kg, {num.format(height)} cm y {age} años. Son estimaciones: ajústalas según tu criterio.</p>
+        <ActionForm key={plan?.id ?? "nueva"} action={saveEnergy.bind(null, patient.id)} submit="Calcular y guardar">
           <div className="grid gap-4 sm:grid-cols-3">
-            <Select label="Ecuación" name="equation" defaultValue={plan?.bmrEquation ?? "mifflin"}>
+            <Input label="Nombre de la planificación" name="name" maxLength={40} defaultValue={plan?.name ?? (plans.length ? "" : "General")} required hint="Por ejemplo: Entreno o Descanso." />
+            <Select label="Ecuación basal" name="equation" defaultValue={plan?.bmrEquation ?? "mifflin"}>
               {Object.entries(bmrEquations).map(([k, e]) => <option key={k} value={k}>{e.label}</option>)}
             </Select>
-            <Input label="Factor de actividad" name="activityFactor" inputMode="decimal" defaultValue={String(plan?.activityFactor ?? 1.4).replace(".", ",")} hint="1,2 sedentario · 1,9 muy activo" />
+            <Input label="Masa libre de grasa" name="fatFreeMassKg" unit="kg" inputMode="decimal" defaultValue={show(plan?.fatFreeMassKg)} hint={fatFreeMass ? `En blanco: ${num.format(fatFreeMass)} kg, según su % de grasa.` : "Solo para Katch-McArdle y Cunningham."} />
+            <Select label="Gasto total" name="method" defaultValue={method}>
+              <option value="PAL">Basal × factor de actividad</option>
+              <option value="MET">Basal × factor + ejercicio (MET)</option>
+              <option value="EER">EER (Institute of Medicine)</option>
+            </Select>
+            <Input label="Factor de actividad" name="activityFactor" inputMode="decimal" defaultValue={show(plan?.activityFactor ?? 1.4)} hint="1,40–1,69 sedentario · 1,70–1,99 activo · 2,00–2,40 muy activo (FAO)." />
+            <Select label="Nivel para EER" name="eerLevel" defaultValue={plan?.method.split(":")[1] ?? "low"}>
+              {Object.entries(EER_LEVELS).map(([k, l]) => <option key={k} value={k}>{l.label}</option>)}
+            </Select>
+          </div>
+          <CollapsibleCard title="Ejercicio por MET" defaultOpen={method === "MET"}>
+            <div className="flex flex-col gap-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="grid gap-3 sm:grid-cols-4">
+                  <Input label={`Actividad ${i + 1}`} name={`activity${i}`} maxLength={60} defaultValue={activities[i]?.name} />
+                  <Input label="MET" name={`met${i}`} inputMode="decimal" defaultValue={show(activities[i]?.met)} />
+                  <Input label="Minutos" name={`minutes${i}`} inputMode="numeric" defaultValue={show(activities[i]?.minutes)} />
+                  <Input label="Veces por semana" name={`times${i}`} inputMode="numeric" defaultValue={show(activities[i]?.perWeek)} />
+                </div>
+              ))}
+              <p className="text-text-muted">Gasto = MET × kg × horas, repartido entre los 7 días.</p>
+            </div>
+          </CollapsibleCard>
+          <div className="grid gap-4 sm:grid-cols-3">
             <Input label="Ajuste diario" name="adjustmentKcal" unit="kcal" defaultValue={String(plan?.adjustmentKcal ?? 0)} hint="Negativo para perder peso." />
-            <Input label="Hidratos" name="carbPct" unit="%" inputMode="decimal" defaultValue={String(plan?.carbPct ?? 45).replace(".", ",")} />
-            <Input label="Proteína" name="proteinPct" unit="%" inputMode="decimal" defaultValue={String(plan?.proteinPct ?? 25).replace(".", ",")} />
-            <Input label="Grasas" name="fatPct" unit="%" inputMode="decimal" defaultValue={String(plan?.fatPct ?? 30).replace(".", ",")} />
+            <Input label="Peso objetivo" name="targetWeightKg" unit="kg" inputMode="decimal" defaultValue={show(plan?.targetWeightKg)}
+              hint={`IMC normal: ${num.format(ref.bmiRange[0])}–${num.format(ref.bmiRange[1])} kg · Devine ${num.format(ref.devine)} · Hamwi ${num.format(ref.hamwi)}`} />
+            <Input label="Fibra" name="fiberG" unit="g" inputMode="decimal" defaultValue={show(plan?.fiberG)} />
+          </div>
+          <Select label="Reparto de macronutrientes" name="macroMode" defaultValue="pct">
+            <option value="pct">En porcentaje de la energía</option>
+            <option value="perKg">Proteína y grasa en g por kg (los hidratos completan)</option>
+          </Select>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Input label="Hidratos" name="carbPct" unit="%" inputMode="decimal" defaultValue={show(plan?.carbPct ?? 45)} />
+            <Input label="Proteína" name="proteinPct" unit="%" inputMode="decimal" defaultValue={show(plan?.proteinPct ?? 25)} />
+            <Input label="Grasas" name="fatPct" unit="%" inputMode="decimal" defaultValue={show(plan?.fatPct ?? 30)} />
+            <Input label="Proteína por kg" name="proteinPerKg" unit="g/kg" inputMode="decimal" />
+            <Input label="Grasa por kg" name="fatPerKg" unit="g/kg" inputMode="decimal" />
           </div>
         </ActionForm>
       </Card>
-      {plan && grams && (
-        <Card title="Objetivo actual">
-          <p className="text-display tabular-nums">{kcal.format(plan.targetKcal)} <span className="text-base text-text-muted">kcal al día</span></p>
-          <p className="text-text-muted">Metabolismo basal estimado: {kcal.format(plan.bmrKcal)} kcal</p>
-          <p className="mt-2">Hidratos {kcal.format(grams.carbohydrate)} g · Proteína {kcal.format(grams.protein)} g · Grasas {kcal.format(grams.fat)} g</p>
-        </Card>
-      )}
     </>
   );
 }

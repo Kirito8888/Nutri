@@ -9,7 +9,8 @@ import { CLINICAL_FIELDS } from "@/lib/clinical";
 import { MEASUREMENT_TYPES } from "@/lib/measurement-types";
 import { addObservation, createForm, deleteObservation, saveRecord } from "@/server/clinical";
 import { saveConsultation, startConsultation } from "@/server/consultations";
-import { saveEnergyPlan } from "@/server/energy";
+import { deleteEnergyPlan, saveEnergyPlan } from "@/server/energy";
+import { bmrEquations, EER_LEVELS, type BmrKey, type EerLevel } from "@/lib/nutrition/equations";
 import { deleteFile } from "@/server/files";
 import { addGoal, toggleGoal } from "@/server/goals";
 import { deleteMeasurement, recordMeasurements } from "@/server/measurements";
@@ -55,21 +56,45 @@ export async function addMeasurements(patientId: string, _: FormState, form: For
 export async function saveEnergy(patientId: string, _: FormState, form: FormData) {
   return run(form, async () => {
     const pro = await requireProfessional();
+    const optional = (label: string, min: number, max: number) => z.preprocess((v) => (String(v ?? "").trim() === "" ? undefined : v), decimal(label, min, max).optional());
     const input = parse(
       z.object({
-        equation: z.enum(["mifflin", "harrisRevised"]),
+        name: z.string().max(40).optional(),
+        equation: z.enum(Object.keys(bmrEquations) as [BmrKey, ...BmrKey[]]),
+        method: z.enum(["PAL", "MET", "EER"]),
+        eerLevel: z.enum(Object.keys(EER_LEVELS) as [EerLevel, ...EerLevel[]]),
         activityFactor: decimal("Actividad", 1, 2.5),
         adjustmentKcal: decimal("Ajuste", -1500, 1500),
-        carbPct: decimal("Hidratos", 0, 100),
-        proteinPct: decimal("Proteína", 0, 100),
-        fatPct: decimal("Grasas", 0, 100),
+        macroMode: z.enum(["pct", "perKg"]),
+        carbPct: optional("Hidratos", 0, 100),
+        proteinPct: optional("Proteína", 0, 100),
+        fatPct: optional("Grasas", 0, 100),
+        proteinPerKg: optional("Proteína por kg", 0, 6),
+        fatPerKg: optional("Grasa por kg", 0, 5),
+        fiberG: optional("Fibra", 0, 150),
+        targetWeightKg: optional("Peso objetivo", 20, 350),
+        fatFreeMassKg: optional("Masa libre de grasa", 10, 200),
+        referenceSource: z.string().max(40).optional(),
       }),
       form,
     );
-    await saveEnergyPlan(pro.id, patientId, input);
+    const activities = [0, 1, 2].flatMap((i) => {
+      const name = String(form.get(`activity${i}`) ?? "").trim();
+      if (!name) return [];
+      return [{ name: name.slice(0, 60), met: decimal("MET", 1, 25).parse(form.get(`met${i}`)), minutes: decimal("Minutos", 1, 600).parse(form.get(`minutes${i}`)), perWeek: decimal("Veces por semana", 1, 21).parse(form.get(`times${i}`)) }];
+    });
+    const { macroMode, carbPct, proteinPct, fatPct, proteinPerKg, fatPerKg, ...rest } = input;
+    if (macroMode === "perKg" && (proteinPerKg === undefined || fatPerKg === undefined)) return { error: "Escribe la proteína y la grasa en gramos por kilo.", values: Object.fromEntries([...form].map(([k, v]) => [k, String(v)])) };
+    await saveEnergyPlan(pro.id, patientId, { ...rest, activities, ...(macroMode === "perKg" ? { proteinPerKg, fatPerKg } : { carbPct, proteinPct, fatPct }) });
     refresh();
     return { ok: "Objetivo guardado." };
   });
+}
+
+export async function removeEnergyPlan(id: string) {
+  const pro = await requireProfessional();
+  await deleteEnergyPlan(pro.id, id);
+  refresh();
 }
 
 export async function invite(patientId: string, _: FormState, form: FormData) {

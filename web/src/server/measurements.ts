@@ -25,7 +25,8 @@ export async function listMeasurements(professionalId: string, patientId: string
 export async function latest(professionalId: string, patientId: string) {
   const all = await listMeasurements(professionalId, patientId);
   const pick = (code: string) => all.find((m) => m.typeCode === code)?.value;
-  return { weight: pick("weight"), height: pick("height") };
+  const weight = pick("weight"), fat = pick("body_fat");
+  return { weight, height: pick("height"), fatFreeMass: weight && fat ? weight * (1 - fat / 100) : undefined };
 }
 
 export function listTypes() {

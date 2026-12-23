@@ -7,6 +7,7 @@ import { BASIS } from "@/lib/nutrition/equivalents";
 import type { Values } from "@/lib/nutrition/nutrients";
 import { kcal, num } from "@/lib/text";
 import { bitsOf, maskLabel, WEEKDAYS } from "@/lib/week";
+import { energyPlans } from "@/server/energy";
 import { listEquivalentLists } from "@/server/lists";
 import { getPlan, listOtherPlans, listTemplates, toView } from "@/server/plans";
 import { ActionForm } from "./action-form";
@@ -60,7 +61,10 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
     plan.patientId ? listOtherPlans(professionalId, plan.patientId) : Promise.resolve([]),
   ]);
   const day = plan.days.find((d) => d.id === group) ?? plan.days[0]!;
-  const goal = target && { kcal: target.kcal, ...macroGrams(target.kcal, target) };
+  const targets = plan.patientId ? await energyPlans(professionalId, plan.patientId) : [];
+  const own = targets.find((t) => t.id === day.energyPlanId);
+  const chosen = own ? { kcal: own.targetKcal, carbPct: own.carbPct, proteinPct: own.proteinPct, fatPct: own.fatPct } : target;
+  const goal = chosen && { kcal: chosen.kcal, ...macroGrams(chosen.kcal, chosen) };
   const covered = plan.days.reduce((m, d) => m | d.mask, 0);
   const sources = [
     ...templates.filter((t) => t.id !== plan.id).map((t) => ({ id: t.id, label: `Plantilla: ${t.name}` })),
@@ -178,7 +182,15 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
               <NutrientMeter label="Proteína" value={day.totals.protein} target={goal ? Math.round(goal.protein) : undefined} unit="g" series="protein" />
               <NutrientMeter label="Hidratos" value={day.totals.carbohydrate} target={goal ? Math.round(goal.carbohydrate) : undefined} unit="g" series="carbs" />
               <NutrientMeter label="Grasas" value={day.totals.fat} target={goal ? Math.round(goal.fat) : undefined} unit="g" series="fat" />
-              <NutrientMeter label="Fibra" value={day.totals.fiber} unit="g" series="fiber" />
+              <NutrientMeter label="Fibra" value={day.totals.fiber} target={(own ?? targets[0])?.fiberG ?? undefined} unit="g" series="fiber" />
+              {targets.length > 1 && (
+                <ActionForm key={`${day.id}-${day.energyPlanId}`} action={actions.changeDayTarget.bind(null, day.id)} submit="Usar este objetivo" variant="secondary" size="sm">
+                  <Select label="Objetivo de estos días" name="energyPlanId" defaultValue={day.energyPlanId ?? ""}>
+                    <option value="">El general</option>
+                    {targets.map((t) => <option key={t.id} value={t.id}>{t.name}: {kcal.format(t.targetKcal)} kcal</option>)}
+                  </Select>
+                </ActionForm>
+              )}
               {plan.patientId && !target && <p className="text-text-muted">Sin objetivo: calcúlalo en Planificación.</p>}
               <details>
                 <summary className="text-accent">Qué alimentos aportan más</summary>
