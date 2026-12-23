@@ -1,4 +1,5 @@
-import { listFoods } from "@/server/foods";
+import { NUTRIENTS, type NutrientCode } from "@/lib/nutrition/nutrients";
+import { searchFoods } from "@/server/foods";
 import { listRecipes, recipeServing } from "@/server/recipes";
 import { currentUser } from "@/server/session";
 
@@ -10,7 +11,9 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const q = params.get("q")?.slice(0, 80) ?? "";
   const hideEnergy = !user!.professional && !user!.patient!.canSeeNutrition;
-  const foods = (await listFoods(professionalId, q)).slice(0, 20).map((f) => ({
+  const wanted = params.get("orden") ?? "";
+  const sort = (NUTRIENTS as string[]).includes(wanted) ? (wanted as NutrientCode) : "name";
+  const foods = (await searchFoods(professionalId, q, sort, params.get("base") || undefined)).map((f) => ({
     type: "food", id: f.id, name: f.name, kcal: hideEnergy ? undefined : f.per100g.energy_kcal, per: "100 g",
     measures: f.measures.map((m) => ({ id: m.id, name: m.name, grams: m.grams })),
   }));

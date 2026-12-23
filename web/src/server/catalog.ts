@@ -1,0 +1,25 @@
+// Datos de referencia que toda base necesita, también las creadas con versiones anteriores.
+import { CATALOG } from "@/lib/nutrition/nutrients";
+import { db } from "./db";
+
+// Valores de referencia de nutrientes para adultos del Reglamento (UE) 1169/2011, anexo XIII,
+// leídos el 2026-12-23 en legislation.gov.uk (versión conservada en el Reino Unido).
+export const EU_SOURCE = "UE 1169/2011";
+const EU: [string, number][] = [
+  ["vit_a", 800], ["vit_d", 5], ["vit_e", 12], ["vit_k", 75], ["vit_c", 80], ["thiamin", 1.1], ["riboflavin", 1.4], ["niacin", 16],
+  ["vit_b6", 1.4], ["folate", 200], ["vit_b12", 2.5], ["pantothenic", 6], ["potassium", 2000], ["calcium", 800], ["phosphorus", 700],
+  ["magnesium", 375], ["iron", 14], ["zinc", 10], ["copper", 1], ["manganese", 2], ["selenium", 55], ["iodine", 150],
+];
+
+export async function ensureCatalog() {
+  for (const [i, [code, name, unit, group]] of CATALOG.entries()) {
+    const data = { name, unit, group, sortOrder: i };
+    await db.nutrient.upsert({ where: { code }, update: data, create: { code, ...data } });
+  }
+  for (const [nutrientCode, amount] of EU) {
+    for (const sex of ["FEMALE", "MALE"] as const) {
+      const key = { source: EU_SOURCE, nutrientCode, sex, ageMinYears: 18 };
+      await db.nutrientReference.upsert({ where: { source_nutrientCode_sex_ageMinYears: key }, update: { amount, ageMaxYears: 120 }, create: { ...key, amount, ageMaxYears: 120 } });
+    }
+  }
+}

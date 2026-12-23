@@ -24,6 +24,7 @@ export function FoodPicker({ action, label, submit = "Añadir", quantity, recipe
   const [active, setActive] = useState(0);
   const [failed, setFailed] = useState(false);
   const [measure, setMeasure] = useState("");
+  const [sort, setSort] = useState("name");
   const listId = useId();
   const [state, dispatch, pending] = useActionState(async (prev: FormState, form: FormData) => {
     const result = await action(prev, form);
@@ -42,7 +43,7 @@ export function FoodPicker({ action, label, submit = "Añadir", quantity, recipe
     const stop = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/alimentos?q=${encodeURIComponent(query)}${recipes ? "&recetas=1" : ""}`, { signal: stop.signal });
+        const res = await fetch(`/api/alimentos?q=${encodeURIComponent(query)}${recipes ? "&recetas=1" : ""}${sort === "name" ? "" : `&orden=${sort}`}`, { signal: stop.signal });
         if (!res.ok) throw new Error();
         setHits(await res.json());
         setActive(0);
@@ -55,7 +56,7 @@ export function FoodPicker({ action, label, submit = "Añadir", quantity, recipe
       clearTimeout(timer);
       stop.abort();
     };
-  }, [query, open, recipes]);
+  }, [query, open, recipes, sort]);
 
   function choose(hit: Hit) {
     setPicked(hit);
@@ -104,6 +105,18 @@ export function FoodPicker({ action, label, submit = "Añadir", quantity, recipe
             </ul>
           )}
         </div>
+        {quantity && (
+          <div className="w-32">
+            <Select label="Ordenar" value={sort} onChange={(e) => { setSort(e.target.value); setPicked(null); }}>
+              <option value="name">A-Z</option>
+              <option value="energy_kcal">+ energía</option>
+              <option value="protein">+ proteína</option>
+              <option value="fiber">+ fibra</option>
+              <option value="calcium">+ calcio</option>
+              <option value="iron">+ hierro</option>
+            </Select>
+          </div>
+        )}
         {quantity && (
           <div className="w-28">
             <Input key={`${picked?.id}-${measure}`} label={recipe ? "Raciones" : "Cantidad"} name="quantity" inputMode="decimal"

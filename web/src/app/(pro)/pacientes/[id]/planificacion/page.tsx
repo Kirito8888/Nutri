@@ -9,6 +9,7 @@ import { ADULT_AGE, ageOn, bmrEquations, EER_LEVELS, pregnancy, referenceWeights
 import { kcal, num } from "@/lib/text";
 import { energyPlans, MAX_PLANS } from "@/server/energy";
 import { latest } from "@/server/measurements";
+import { referenceSources } from "@/server/references";
 import { removeEnergyPlan, saveEnergy } from "../../../actions";
 import { loadPatient } from "../load";
 
@@ -22,7 +23,7 @@ export default async function EnergyPage({ params, searchParams }: { params: Pro
   if (!weight || !height) {
     return <Alert tone="warning">Faltan datos. <Link className="underline" href={`/pacientes/${patient.id}/mediciones`}>Registra el peso y la altura</Link> para calcular.</Alert>;
   }
-  const plans = await energyPlans(pro.id, patient.id);
+  const [plans, sources] = await Promise.all([energyPlans(pro.id, patient.id), referenceSources(pro.id)]);
   const { plan: wanted } = await searchParams;
   const plan = wanted === "nueva" ? undefined : (plans.find((p) => p.id === wanted) ?? plans.find((p) => p.name === "General") ?? plans[0]);
   const ref = referenceWeights(patient.sex, height);
@@ -97,6 +98,9 @@ export default async function EnergyPage({ params, searchParams }: { params: Pro
             <Input label="Peso objetivo" name="targetWeightKg" unit="kg" inputMode="decimal" defaultValue={show(plan?.targetWeightKg)}
               hint={`IMC normal: ${num.format(ref.bmiRange[0])}–${num.format(ref.bmiRange[1])} kg · Devine ${num.format(ref.devine)} · Hamwi ${num.format(ref.hamwi)}`} />
             <Input label="Fibra" name="fiberG" unit="g" inputMode="decimal" defaultValue={show(plan?.fiberG)} />
+            <Select label="Referencias de micronutrientes" name="referenceSource" defaultValue={plan?.referenceSource ?? sources[0]}>
+              {sources.map((s) => <option key={s} value={s}>{s}</option>)}
+            </Select>
           </div>
           <Select label="Reparto de macronutrientes" name="macroMode" defaultValue="pct">
             <option value="pct">En porcentaje de la energía</option>

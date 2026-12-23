@@ -1,6 +1,10 @@
-// En la app de escritorio no hay quien ejecute `npm run tareas`: recordatorios y limpieza van cada hora.
+// Al arrancar: completa los datos de referencia. En la app de escritorio, además,
+// recordatorios y limpieza cada hora (no hay quien ejecute `npm run tareas`).
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.RACIO_DESKTOP !== "1") return;
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { ensureCatalog } = await import("./server/catalog");
+  await ensureCatalog().catch(console.error);
+  if (process.env.RACIO_DESKTOP !== "1") return;
   const { runTasks } = await import("./server/tasks");
   const run = () => runTasks().catch(console.error);
   void run();

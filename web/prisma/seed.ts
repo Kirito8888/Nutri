@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { db } from "../src/server/db";
 import { registerProfessional } from "../src/server/accounts";
 import { normalize } from "../src/lib/text";
+import { ensureCatalog } from "../src/server/catalog";
 import { MEASUREMENT_TYPES } from "../src/lib/measurement-types";
 
 // VALORES DE EJEMPLO: cifras aproximadas por 100 g escritas a mano para probar la
@@ -34,11 +35,7 @@ const CODES = ["energy_kcal", "protein", "carbohydrate", "fat", "fiber"] as cons
 if (existsSync(".env")) process.loadEnvFile(".env");
 
 async function main() {
-  const nutrients = [["Energía", "ENERGY", "kcal"], ["Proteína", "MACRO", "g"], ["Hidratos de carbono", "MACRO", "g"], ["Grasas", "MACRO", "g"], ["Fibra", "MACRO", "g"]] as const;
-  for (const [i, code] of CODES.entries()) {
-    const [name, group, unit] = nutrients[i]!;
-    await db.nutrient.upsert({ where: { code }, update: {}, create: { code, name, group, unit, sortOrder: i } });
-  }
+  await ensureCatalog();
   for (const [i, [code, name, group, unit, minValue, maxValue]] of MEASUREMENT_TYPES.entries()) {
     const data = { name, group, unit, minValue, maxValue, sortOrder: i };
     await db.measurementType.upsert({ where: { code }, update: data, create: { code, ...data } });
@@ -46,7 +43,7 @@ async function main() {
   for (const [name, ...values] of FOODS) {
     if (await db.food.findFirst({ where: { professionalId: null, name } })) continue;
     await db.food.create({
-      data: { name, searchName: normalize(name), nutrients: { create: CODES.map((nutrientCode, i) => ({ nutrientCode, valuePer100g: values[i] ?? null })) } },
+      data: { name, searchName: normalize(name), nutrients: { create: CODES.flatMap((nutrientCode, i) => (values[i] == null ? [] : [{ nutrientCode, valuePer100g: values[i] }])) } },
     });
   }
   // La app de escritorio parte de una base sin cuentas.

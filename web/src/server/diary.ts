@@ -1,7 +1,7 @@
 import type { DiaryChange, DiaryStatus } from "@/generated/prisma/enums";
 import { addDays, today, weekdayBit, zonedToUtc } from "@/lib/dates";
 import { dayState, mealOnTarget } from "@/lib/nutrition/compliance";
-import { scale, sum, type Values } from "@/lib/nutrition/nutrients";
+import { scale, sum, zeros, type Values } from "@/lib/nutrition/nutrients";
 import { upgradeSnapshot, type SnapshotMeal } from "@/lib/snapshot";
 import { db } from "./db";
 import { NotFound, UserError } from "./errors";
@@ -42,7 +42,7 @@ function check(patient: Patient, day: string) {
 }
 
 export type Row = { foodId: string | null; name: string; grams: number; change: DiaryChange; nutrients: Values };
-const zero = scale({ energy_kcal: 0, protein: 0, carbohydrate: 0, fat: 0, fiber: 0 }, 0);
+const zero = zeros();
 
 // Elección sobre una línea prevista: qué opción y cuántos gramos (0 = no comido).
 export type Choice = { option: number; grams: number };

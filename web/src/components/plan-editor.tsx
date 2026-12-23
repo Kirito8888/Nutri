@@ -1,7 +1,11 @@
 import { ArrowDown, ArrowUp, Printer, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import * as actions from "@/app/(pro)/plan-actions";
-import { formatTime } from "@/lib/dates";
+import { formatTime, today } from "@/lib/dates";
+import { ageOn } from "@/lib/nutrition/equations";
+import { getPatient } from "@/server/patients";
+import { referencesFor } from "@/server/references";
+import { NutrientAnalysis } from "./nutrient-analysis";
 import { macroGrams } from "@/lib/nutrition/energy";
 import { BASIS } from "@/lib/nutrition/equivalents";
 import type { Values } from "@/lib/nutrition/nutrients";
@@ -65,6 +69,9 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
   const own = targets.find((t) => t.id === day.energyPlanId);
   const chosen = own ? { kcal: own.targetKcal, carbPct: own.carbPct, proteinPct: own.proteinPct, fatPct: own.fatPct } : target;
   const goal = chosen && { kcal: chosen.kcal, ...macroGrams(chosen.kcal, chosen) };
+  const patient = plan.patientId ? await getPatient(professionalId, plan.patientId) : null;
+  const source = (own ?? targets[0])?.referenceSource ?? "UE 1169/2011";
+  const references = await referencesFor(professionalId, patient?.sex ?? "FEMALE", patient ? ageOn(patient.birthDate, today()) : 30, source);
   const covered = plan.days.reduce((m, d) => m | d.mask, 0);
   const sources = [
     ...templates.filter((t) => t.id !== plan.id).map((t) => ({ id: t.id, label: `Plantilla: ${t.name}` })),
@@ -192,6 +199,7 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
                 </ActionForm>
               )}
               {plan.patientId && !target && <p className="text-text-muted">Sin objetivo: calcúlalo en Planificación.</p>}
+              <NutrientAnalysis lines={lines.map((l) => l.nutrients)} meals={day.meals.filter((m) => m.items.length).map((m) => ({ name: m.name, lines: m.items.map((i) => i.options[0]!.nutrients) }))} references={references} source={source} />
               <details>
                 <summary className="text-accent">Qué alimentos aportan más</summary>
                 {([["energy_kcal", "Energía", "kcal"], ["protein", "Proteína", "g"], ["carbohydrate", "Hidratos", "g"], ["fat", "Grasas", "g"]] as const).map(([code, label, unit]) => (

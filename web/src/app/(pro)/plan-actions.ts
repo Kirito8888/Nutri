@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { NUTRIENTS } from "@/lib/nutrition/nutrients";
+import { INFO, NUTRIENTS } from "@/lib/nutrition/nutrients";
+import { removeFoodSource } from "@/server/food-import";
 import { decimal, parse, run, type FormState } from "@/server/action";
-import { archiveFood, addMeasure, createFood } from "@/server/foods";
+import { archiveFood, addMeasure, createFood, removeMeasure, updateFood } from "@/server/foods";
 import { addToList, createList, deleteList, removeFromList } from "@/server/lists";
 import * as plans from "@/server/plans";
 import { addIngredient, archiveRecipe, removeIngredient, saveRecipe } from "@/server/recipes";
@@ -88,19 +89,26 @@ export async function newTemplate(_: FormState, form: FormData) {
 }
 export const deleteTemplate = async (id: string) => tap((pro) => plans.deleteTemplate(pro, id));
 
-export async function newFood(_: FormState, form: FormData) {
-  return act(form, (pro) => {
-    const optional = (label: string, max: number, raw: FormDataEntryValue | null) => (String(raw ?? "").trim() ? decimal(label, 0, max).parse(raw) : null);
-    const per100g = Object.fromEntries(NUTRIENTS.map((c) => [c, optional(c === "energy_kcal" ? "Energía" : "Valor por 100 g", c === "energy_kcal" ? 900 : 100, form.get(c))]));
-    return createFood(pro, {
-      name: String(form.get("name")),
-      supplement: form.get("supplement") === "on",
-      per100g,
-      measureName: String(form.get("measureName") ?? ""),
-      measureGrams: optional("Gramos de la medida", 5000, form.get("measureGrams")) ?? undefined,
-    });
-  }, "Alimento creado.");
+function foodInput(form: FormData) {
+  const optional = (label: string, max: number, raw: FormDataEntryValue | null) => (String(raw ?? "").trim() ? decimal(label, 0, max).parse(raw) : null);
+  const per100g = Object.fromEntries(NUTRIENTS.map((c) => [c, optional(INFO[c].name, c === "energy_kcal" ? 900 : INFO[c].unit === "g" ? 100 : 100000, form.get(c))]));
+  return {
+    name: String(form.get("name")),
+    group: String(form.get("group") ?? ""),
+    supplement: form.get("supplement") === "on",
+    per100g,
+    measureName: String(form.get("measureName") ?? ""),
+    measureGrams: optional("Gramos de la medida", 5000, form.get("measureGrams")) ?? undefined,
+  };
 }
+export async function newFood(_: FormState, form: FormData) {
+  return act(form, (pro) => createFood(pro, foodInput(form)), "Alimento creado.");
+}
+export async function editFood(id: string, _: FormState, form: FormData) {
+  return act(form, (pro) => updateFood(pro, id, foodInput(form)), "Alimento guardado.");
+}
+export const dropMeasure = async (id: string) => tap((pro) => removeMeasure(pro, id));
+export const dropFoodSource = async (id: string) => tap((pro) => removeFoodSource(pro, id));
 export async function newMeasure(foodId: string, _: FormState, form: FormData) {
   return act(form, (pro) => addMeasure(pro, foodId, String(form.get("name")), decimal("Gramos", 1, 5000).parse(form.get("grams"))));
 }
