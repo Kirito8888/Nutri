@@ -5,8 +5,9 @@ import { Input, Select } from "@/components/ui/field";
 import { Alert, Card, CollapsibleCard } from "@/components/ui/surface";
 import { today } from "@/lib/dates";
 import { macroGrams, type Activity } from "@/lib/nutrition/energy";
-import { ADULT_AGE, ageOn, bmrEquations, EER_LEVELS, pregnancy, referenceWeights } from "@/lib/nutrition/equations";
+import { ADULT_AGE, ageOn, bmrEquations, EER_LEVELS, LIFE_STAGES, lifeStage, pregnancy, referenceWeights, type LifeStage } from "@/lib/nutrition/equations";
 import { kcal, num } from "@/lib/text";
+import { measure, show as convert, unitOf, units } from "@/lib/units";
 import { energyPlans, MAX_PLANS } from "@/server/energy";
 import { latest } from "@/server/measurements";
 import { referenceSources } from "@/server/references";
@@ -17,8 +18,9 @@ const show = (v: number | null | undefined) => (v === null || v === undefined ? 
 
 export default async function EnergyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ plan?: string }> }) {
   const { pro, patient } = await loadPatient(params);
+  const system = units(pro.units);
   const age = ageOn(patient.birthDate, today());
-  if (age < ADULT_AGE) return <Alert tone="warning">Es menor de edad. El cálculo automático solo está disponible para personas adultas.</Alert>;
+  if (age < ADULT_AGE) return <Alert tone="warning">Es menor de edad. El cálculo automático solo está disponible para personas adultas; en <Link className="underline" href={`/pacientes/${patient.id}/mediciones`}>Mediciones</Link> tienes sus percentiles de la OMS.</Alert>;
   const { weight, height, fatFreeMass } = await latest(pro.id, patient.id);
   if (!weight || !height) {
     return <Alert tone="warning">Faltan datos. <Link className="underline" href={`/pacientes/${patient.id}/mediciones`}>Registra el peso y la altura</Link> para calcular.</Alert>;
@@ -28,12 +30,13 @@ export default async function EnergyPage({ params, searchParams }: { params: Pro
   const plan = wanted === "nueva" ? undefined : (plans.find((p) => p.id === wanted) ?? plans.find((p) => p.name === "General") ?? plans[0]);
   const ref = referenceWeights(patient.sex, height);
   const preg = patient.lastPeriodOn ? pregnancy(patient.lastPeriodOn, today()) : null;
+  const stage = lifeStage(patient.lastPeriodOn, patient.lactationSince, today());
   const activities = (plan?.activities ?? []) as Activity[];
   const method = plan?.method.startsWith("EER") ? "EER" : (plan?.method ?? "PAL");
   const base = `/pacientes/${patient.id}/planificacion`;
   return (
     <>
-      {preg && <Alert tone="warning">Embarazo: semana {preg.week} (trimestre {preg.trimester}). Las ecuaciones de esta pantalla no lo tienen en cuenta: usa el ajuste diario según tu criterio.</Alert>}
+      {(preg || stage) && <Alert tone="warning">{preg ? `Embarazo: semana ${preg.week}. ` : ""}{stage ? `${LIFE_STAGES[stage].label}: se suman ${LIFE_STAGES[stage].kcal} kcal (Institute of Medicine). ` : ""}Revisa que el ajuste diario no imponga un déficit.</Alert>}
       {plans.length > 0 && (
         <nav aria-label="Planificaciones" className="flex flex-wrap gap-2">
           {plans.map((p) => (
@@ -56,20 +59,22 @@ export default async function EnergyPage({ params, searchParams }: { params: Pro
               ));
             })()}
           </dl>
+          {plan.lifeStage && <p className="mt-2">{LIFE_STAGES[plan.lifeStage as LifeStage].label}: incluye {LIFE_STAGES[plan.lifeStage as LifeStage].kcal} kcal, calculado con {num.format(plan.weightKg)} kg.</p>}
           {plan.fiberG !== null && <p className="mt-2">Fibra: {num.format(plan.fiberG)} g al día</p>}
-          {plan.targetWeightKg !== null && <p>Peso objetivo: {num.format(plan.targetWeightKg)} kg ({num.format(Math.abs(plan.targetWeightKg - weight))} kg de diferencia)</p>}
+          {plan.targetWeightKg !== null && <p>Peso objetivo: {measure(plan.targetWeightKg, "kg", system)} ({measure(Math.abs(plan.targetWeightKg - weight), "kg", system)} de diferencia)</p>}
         </Card>
       )}
 
       <Card title={plan ? "Recalcular" : "Calcular"}>
-        <p className="mb-4 text-text-muted">Con {num.format(weight)} kg, {num.format(height)} cm y {age} años. Son estimaciones: ajústalas según tu criterio.</p>
-        <ActionForm key={plan?.id ?? "nueva"} action={saveEnergy.bind(null, patient.id)} submit="Calcular y guardar">
+        <p className="mb-4 text-text-muted">Con {measure(weight, "kg", system)}, {measure(height, "cm", system)} y {age} años. Son estimaciones: ajústalas según tu criterio.</p>
+        <ActionForm action={saveEnergy.bind(null, patient.id)} submit="Calcular y guardar">
+<div key={plan?.id ?? "nueva"} className="contents">
           <div className="grid gap-4 sm:grid-cols-3">
             <Input label="Nombre de la planificación" name="name" maxLength={40} defaultValue={plan?.name ?? (plans.length ? "" : "General")} required hint="Por ejemplo: Entreno o Descanso." />
             <Select label="Ecuación basal" name="equation" defaultValue={plan?.bmrEquation ?? "mifflin"}>
               {Object.entries(bmrEquations).map(([k, e]) => <option key={k} value={k}>{e.label}</option>)}
             </Select>
-            <Input label="Masa libre de grasa" name="fatFreeMassKg" unit="kg" inputMode="decimal" defaultValue={show(plan?.fatFreeMassKg)} hint={fatFreeMass ? `En blanco: ${num.format(fatFreeMass)} kg, según su % de grasa.` : "Solo para Katch-McArdle y Cunningham."} />
+            <Input label="Masa libre de grasa" name="fatFreeMassKg" unit={unitOf("kg", system)} inputMode="decimal" defaultValue={show(plan?.fatFreeMassKg == null ? null : convert(plan.fatFreeMassKg, "kg", system))} hint={fatFreeMass ? `En blanco: ${measure(fatFreeMass, "kg", system)}, según su % de grasa.` : "Solo para Katch-McArdle y Cunningham."} />
             <Select label="Gasto total" name="method" defaultValue={method}>
               <option value="PAL">Basal × factor de actividad</option>
               <option value="MET">Basal × factor + ejercicio (MET)</option>
@@ -80,6 +85,13 @@ export default async function EnergyPage({ params, searchParams }: { params: Pro
               {Object.entries(EER_LEVELS).map(([k, l]) => <option key={k} value={k}>{l.label}</option>)}
             </Select>
           </div>
+          {patient.sex === "FEMALE" && (
+            <Select label="Embarazo y lactancia" name="lifeStage" defaultValue="auto">
+              <option value="auto">Automático, según las fechas de la ficha</option>
+              <option value="none">Sin suplemento</option>
+              {Object.entries(LIFE_STAGES).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
+            </Select>
+          )}
           <CollapsibleCard title="Ejercicio por MET" defaultOpen={method === "MET"}>
             <div className="flex flex-col gap-3">
               {[0, 1, 2].map((i) => (
@@ -95,8 +107,8 @@ export default async function EnergyPage({ params, searchParams }: { params: Pro
           </CollapsibleCard>
           <div className="grid gap-4 sm:grid-cols-3">
             <Input label="Ajuste diario" name="adjustmentKcal" unit="kcal" defaultValue={String(plan?.adjustmentKcal ?? 0)} hint="Negativo para perder peso." />
-            <Input label="Peso objetivo" name="targetWeightKg" unit="kg" inputMode="decimal" defaultValue={show(plan?.targetWeightKg)}
-              hint={`IMC normal: ${num.format(ref.bmiRange[0])}–${num.format(ref.bmiRange[1])} kg · Devine ${num.format(ref.devine)} · Hamwi ${num.format(ref.hamwi)}`} />
+            <Input label="Peso objetivo" name="targetWeightKg" unit={unitOf("kg", system)} inputMode="decimal" defaultValue={show(plan?.targetWeightKg == null ? null : convert(plan.targetWeightKg, "kg", system))}
+              hint={`IMC normal: ${num.format(convert(ref.bmiRange[0], "kg", system))}–${measure(ref.bmiRange[1], "kg", system)} · Robinson ${measure(ref.robinson, "kg", system)} · Devine ${measure(ref.devine, "kg", system)} · Hamwi ${measure(ref.hamwi, "kg", system)}`} />
             <Input label="Fibra" name="fiberG" unit="g" inputMode="decimal" defaultValue={show(plan?.fiberG)} />
             <Select label="Referencias de micronutrientes" name="referenceSource" defaultValue={plan?.referenceSource ?? sources[0]}>
               {sources.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -113,7 +125,8 @@ export default async function EnergyPage({ params, searchParams }: { params: Pro
             <Input label="Proteína por kg" name="proteinPerKg" unit="g/kg" inputMode="decimal" />
             <Input label="Grasa por kg" name="fatPerKg" unit="g/kg" inputMode="decimal" />
           </div>
-        </ActionForm>
+        </div>
+</ActionForm>
       </Card>
     </>
   );

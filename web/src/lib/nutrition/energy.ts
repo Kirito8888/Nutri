@@ -1,4 +1,4 @@
-import { ADULT_AGE, bmrEquations, eer, type BmrKey, type Body, type EerLevel } from "./equations";
+import { ADULT_AGE, bmrEquations, eer, LIFE_STAGES, type BmrKey, type Body, type EerLevel, type LifeStage } from "./equations";
 
 export type Macros = { carbPct: number; proteinPct: number; fatPct: number };
 export type Activity = { name: string; met: number; minutes: number; perWeek: number };
@@ -11,6 +11,7 @@ export type EnergyParams = Body & {
   method?: Method;
   eerLevel?: EerLevel;
   activities?: Activity[];
+  lifeStage?: LifeStage | null;
 };
 
 // MET × kg × horas, repartido entre los 7 días.
@@ -24,9 +25,10 @@ export function energyNeeds(input: EnergyParams) {
   const total =
     method === "EER" ? eer(input, input.eerLevel ?? "low")
     : bmrKcal * input.activityFactor + (method === "MET" ? exerciseKcalPerDay(input.activities ?? [], input.weightKg) : 0);
-  const targetKcal = total + input.adjustmentKcal;
+  const extraKcal = input.lifeStage ? LIFE_STAGES[input.lifeStage].kcal : 0;
+  const targetKcal = total + extraKcal + input.adjustmentKcal;
   if (targetKcal <= 0) throw new Error("El objetivo de energía debe ser mayor que cero.");
-  return { bmrKcal, totalKcal: total, targetKcal };
+  return { bmrKcal, totalKcal: total, extraKcal, targetKcal };
 }
 
 // Proteína y grasa por kilo de peso; los hidratos completan la energía.

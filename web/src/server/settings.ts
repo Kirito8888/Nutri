@@ -1,4 +1,5 @@
 import { CLINICAL_FIELDS } from "@/lib/clinical";
+import { units } from "@/lib/units";
 import { db } from "./db";
 import { UserError } from "./errors";
 
@@ -31,4 +32,11 @@ export async function saveMealSections(professionalId: string, raw: string) {
   const list = [...new Set(raw.split("\n").map((s) => s.trim().slice(0, 30)).filter(Boolean))];
   if (list.length > 12) throw new UserError("Como máximo 12 secciones.");
   await db.professional.update({ where: { id: professionalId }, data: { mealSections: list } });
+}
+
+export async function saveProUnits(professionalId: string, value: string) {
+  await db.professional.update({ where: { id: professionalId }, data: { units: units(value) } });
+}
+export async function savePatientUnits(patientId: string, value: string) {
+  await db.patient.update({ where: { id: patientId }, data: { units: units(value) } });
 }

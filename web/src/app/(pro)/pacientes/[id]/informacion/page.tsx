@@ -46,10 +46,12 @@ export default async function InfoPage({ params }: { params: Promise<{ id: strin
       <p><Link href={`/imprimir/ficha/${patient.id}`} className="font-semibold text-accent">Imprimir la ficha o guardarla en PDF</Link></p>
       <Card title="Consulta">
         {current ? (
-          <ActionForm key={current.id} action={writeConsultation.bind(null, current.id)} submit="Guardar notas">
+          <ActionForm action={writeConsultation.bind(null, current.id)} submit="Guardar notas">
+<div key={current.id} className="contents">
             <Textarea label={`Notas de la consulta del ${date(current.startedAt)}`} name="notes" rows={4} maxLength={5000} defaultValue={current.notes ?? ""} />
             <Button type="submit" name="finish" value="1" variant="secondary" className="self-start">Guardar y finalizar consulta</Button>
-          </ActionForm>
+          </div>
+</ActionForm>
         ) : (
           <form action={openConsultation.bind(null, patient.id)}><Button type="submit">Iniciar consulta</Button></form>
         )}
@@ -87,19 +89,24 @@ export default async function InfoPage({ params }: { params: Promise<{ id: strin
       </CollapsibleCard>
 
       {patient.sex === "FEMALE" && (
-        <CollapsibleCard title="Embarazo" defaultOpen={!!patient.lastPeriodOn}>
+        <CollapsibleCard title="Embarazo y lactancia" defaultOpen={!!(patient.lastPeriodOn || patient.lactationSince)}>
           {preg && <p className="mb-3 font-semibold">Semana {preg.week} · trimestre {preg.trimester}</p>}
-          <ActionForm key={patient.lastPeriodOn ?? ""} action={savePregnancy.bind(null, patient.id)} submit="Guardar" variant="secondary">
+          <ActionForm action={savePregnancy.bind(null, patient.id)} submit="Guardar" variant="secondary">
+<div key={`${patient.lastPeriodOn}-${patient.lactationSince}`} className="contents">
             <Input label="Fecha de la última regla" name="lastPeriodOn" type="date" max={today()} defaultValue={patient.lastPeriodOn ?? ""} hint="En blanco si no está embarazada." />
-          </ActionForm>
+            <Input label="Fecha del parto (si da el pecho)" name="lactationSince" type="date" max={today()} defaultValue={patient.lactationSince ?? ""} hint="En blanco si no está en lactancia." />
+          </div>
+</ActionForm>
         </CollapsibleCard>
       )}
 
       {tags.length > 0 && (
         <CollapsibleCard title="Etiquetas">
-          <ActionForm key={mine.join()} action={tagPatient.bind(null, patient.id)} submit="Guardar etiquetas" variant="secondary">
+          <ActionForm action={tagPatient.bind(null, patient.id)} submit="Guardar etiquetas" variant="secondary">
+<div key={mine.join()} className="contents">
             <fieldset className="flex flex-wrap gap-x-4"><legend className="sr-only">Etiquetas</legend>{tags.map((t) => <Checkbox key={t.id} label={t.name} name="tag" value={t.id} defaultChecked={mine.includes(t.id)} />)}</fieldset>
-          </ActionForm>
+          </div>
+</ActionForm>
         </CollapsibleCard>
       )}
 

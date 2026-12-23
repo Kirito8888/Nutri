@@ -25,7 +25,7 @@ export default async function FoodsPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <h1 className="text-xl">Alimentos</h1>
-      <p className="text-text-muted">Valores por 100 g. Los del catálogo de ejemplo son aproximados: para pasar consulta, importa una base con licencia.</p>
+      <p className="text-text-muted">Valores por 100 g. Incluye alimentos de USDA y productos envasados de Open Food Facts; los del catálogo de ejemplo son aproximados.</p>
       <CollapsibleCard title="Crear un alimento o suplemento">
         <ActionForm action={newFood} submit="Crear">
           <FoodFields />
@@ -43,7 +43,7 @@ export default async function FoodsPage({ searchParams }: { searchParams: Promis
                 <p className="font-semibold break-words">{s.name} {s.version}</p>
                 <p className="break-words text-text-muted">{s._count.foods} alimentos · {s.license} · {s.attribution}</p>
               </div>
-              <ConfirmDelete label={`Retirar la base ${s.name}`} action={dropFoodSource.bind(null, s.id)} />
+              {!s.code.startsWith("comun:") && <ConfirmDelete label={`Retirar la base ${s.name}`} action={dropFoodSource.bind(null, s.id)} />}
             </li>
           ))}
         </ul>

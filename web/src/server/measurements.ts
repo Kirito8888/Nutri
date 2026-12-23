@@ -1,20 +1,21 @@
 import { normalize } from "@/lib/text";
 import { isDay, today } from "@/lib/dates";
 import { bodyFat } from "@/lib/nutrition/body";
-import { ageOn } from "@/lib/nutrition/equations";
+import { ADULT_AGE, ageOn } from "@/lib/nutrition/equations";
 import { db } from "./db";
 import { parseCsv } from "./food-import";
 import { NotFound, UserError } from "./errors";
 import { getPatient } from "./patients";
 
 export async function recordMeasurements(professionalId: string, patientId: string, measuredOn: string, values: Record<string, number>) {
-  await getPatient(professionalId, patientId);
+  const patient = await getPatient(professionalId, patientId);
   if (measuredOn > today()) throw new UserError("La fecha no puede ser futura.");
   const types = await db.measurementType.findMany({ where: { code: { in: Object.keys(values) } } });
   for (const t of types) {
     const v = values[t.code]!;
-    if ((t.minValue !== null && v < t.minValue) || (t.maxValue !== null && v > t.maxValue)) {
-      throw new UserError(`${t.name}: el valor debe estar entre ${t.minValue} y ${t.maxValue} ${t.unit}.`);
+    const min = minimumFor(t.code, t.minValue, patient.birthDate);
+    if ((min !== null && v < min) || (t.maxValue !== null && v > t.maxValue)) {
+      throw new UserError(`${t.name}: el valor debe estar entre ${min} y ${t.maxValue} ${t.unit}.`);
     }
   }
   if (!types.length) throw new UserError("Escribe al menos una medida.");
@@ -115,4 +116,13 @@ export async function saveBodyFat(professionalId: string, patientId: string, key
   const estimate = (await fatEstimates(professionalId, patientId)).find((e) => e.key === key);
   if (!estimate) throw new UserError("Faltan pliegues para esa ecuación.");
   await db.measurement.create({ data: { patientId, typeCode: "body_fat", value: Math.round(estimate.fatPct * 10) / 10, measuredOn: today(), equation: estimate.label } });
+}
+
+// En adultos, un peso o una talla muy bajos suelen ser un error al teclear; en menores, no.
+export function minimumFor(code: string, min: number | null, birthDate: string) {
+  if (ageOn(birthDate, today()) >= ADULT_AGE) {
+    if (code === "weight") return 20;
+    if (code === "height") return 40;
+  }
+  return min;
 }

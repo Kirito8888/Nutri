@@ -3,7 +3,7 @@ import { ConfirmDelete } from "@/components/confirm-button";
 import { branding } from "@/server/branding";
 import { listSecretaries } from "@/server/practice";
 import { smtpConfig } from "@/server/smtp";
-import { editSmtp, sendTest } from "../extra-actions";
+import { editSmtp, editUnits, sendTest } from "../extra-actions";
 import { dropSecretary, newSecretary } from "../practice-actions";
 import { ActionForm } from "@/components/action-form";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/field";
@@ -72,14 +72,16 @@ export default async function SettingsPage() {
         </ActionForm>
       </Card>
       <CollapsibleCard title="Medidas que usas">
-        <ActionForm key={types.map((t) => t.code).join()} action={pickMeasures} submit="Guardar selección" variant="secondary">
+        <ActionForm action={pickMeasures} submit="Guardar selección" variant="secondary">
+<div key={types.map((t) => t.code).join()} className="contents">
           {Object.entries(GROUP_LABELS).map(([group, title]) => (
             <fieldset key={group} className="grid sm:grid-cols-3">
               <legend className="font-semibold">{title}</legend>
               {all.filter((t) => t.group === group).map((t) => <Checkbox key={t.code} label={t.name} name="code" value={t.code} defaultChecked={types.some((v) => v.code === t.code)} />)}
             </fieldset>
           ))}
-        </ActionForm>
+        </div>
+</ActionForm>
       </CollapsibleCard>
       <CollapsibleCard title="Rangos de referencia">
         <p className="mb-3 text-text-muted">Cada laboratorio usa los suyos: anota los que manejes. Deja ambos en blanco para quitar uno.</p>
@@ -94,10 +96,22 @@ export default async function SettingsPage() {
           </div>
         </ActionForm>
       </CollapsibleCard>
+      <Card title="Unidades">
+        <ActionForm action={editUnits} submit="Guardar unidades" variant="secondary">
+<div key={pro.units} className="contents">
+          <Select label="Sistema" name="units" defaultValue={pro.units} hint="Peso y medidas corporales. Los alimentos siguen en gramos.">
+            <option value="metric">Métrico (kg, cm)</option>
+            <option value="imperial">Imperial (lb, in)</option>
+          </Select>
+        </div>
+</ActionForm>
+      </Card>
       <Card title="Secciones de comida">
-        <ActionForm key={(pro.mealSections as string[]).join()} action={editSections} submit="Guardar secciones" variant="secondary">
+        <ActionForm action={editSections} submit="Guardar secciones" variant="secondary">
+<div key={(pro.mealSections as string[]).join()} className="contents">
           <Textarea label="Una por línea" name="sections" rows={5} defaultValue={(pro.mealSections as string[]).join("\n")} />
-        </ActionForm>
+        </div>
+</ActionForm>
       </Card>
       <CollapsibleCard title="Secretaría">
         <p className="mb-3 text-text-muted">Entra con su propia cuenta y solo ve la agenda y los datos de contacto: nunca la historia clínica.</p>
@@ -118,7 +132,8 @@ export default async function SettingsPage() {
       </CollapsibleCard>
       <CollapsibleCard title="Correo saliente">
         <p className="mb-3 text-text-muted">{smtp ? "Los avisos nuevos se envían desde tu cuenta." : "Sin configurar, los avisos se quedan en la bandeja local."} Muchos proveedores piden una «contraseña de aplicación». Los enlaces de los correos solo abren en este equipo.</p>
-        <ActionForm key={smtp?.host ?? "sin"} action={editSmtp} submit="Guardar correo" variant="secondary">
+        <ActionForm action={editSmtp} submit="Guardar correo" variant="secondary">
+<div key={smtp?.host ?? "sin"} className="contents">
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="Servidor SMTP" name="host" defaultValue={smtp?.host} placeholder="smtp.tuproveedor.com" />
             <Input label="Puerto" name="port" inputMode="numeric" defaultValue={smtp?.port ?? 587} />
@@ -127,7 +142,8 @@ export default async function SettingsPage() {
             <Input label="Remitente" name="from" type="email" defaultValue={smtp?.from} />
           </div>
           <Checkbox label="Quitar el correo saliente" name="remove" />
-        </ActionForm>
+        </div>
+</ActionForm>
         {smtp && <ActionForm action={sendTest} submit="Enviarme un correo de prueba" variant="ghost" size="sm" className="mt-3" />}
       </CollapsibleCard>
       <Card title="Exportar datos">

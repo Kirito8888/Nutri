@@ -36,7 +36,8 @@ export default async function DiaryMealPage({ params, searchParams }: { params: 
       <h1 className="text-xl break-words">{name}</h1>
       <p className="text-text-muted">{formatDay(day)} · {formatTime(meal?.timeMin ?? entry!.timeMin)}</p>
       <Card title="Qué has comido">
-        <ActionForm key={entry?.updatedAt.toISOString() ?? "new"} action={saveDiaryMeal.bind(null, day, mealId, meal?.items.length ?? 0)} submit="Guardar">
+        <ActionForm action={saveDiaryMeal.bind(null, day, mealId, meal?.items.length ?? 0)} submit="Guardar">
+<div key={entry?.updatedAt.toISOString() ?? "new"} className="contents">
           {/* El primer botón es el que pulsa Intro: debe guardar lo escrito. */}
           <button type="submit" name="status" value="EATEN" tabIndex={-1} aria-hidden className="sr-only">Guardar</button>
           {meal?.items.map((item, i) => {
@@ -68,7 +69,8 @@ export default async function DiaryMealPage({ params, searchParams }: { params: 
             {meal && submit("SKIPPED", "La he saltado")}
             {submit("PHOTO_ONLY", "Apuntar solo la foto")}
           </div>
-        </ActionForm>
+        </div>
+</ActionForm>
       </Card>
       <Card title="Algo que no estaba">
         <FoodPicker action={addEatenFood.bind(null, day, mealId)} label="Alimento" quantity />

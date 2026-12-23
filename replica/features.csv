@@ -30,20 +30,20 @@ Informe PDF de mediciones,mediciones,should,yes,yes,hecho 2026-12-23
 Importar CSV de InBody,mediciones,could,yes,partial,CSV genérico; no se ha probado con un archivo de InBody
 Integración con básculas InBody y AKERN,mediciones,could,yes,skip,requiere hardware y acuerdos con los fabricantes
 IMC y su categoría,cálculo nutricional,must,yes,yes,S20; adultos
-Peso objetivo y peso recomendado,cálculo nutricional,must,yes,partial,"IMC normal, Devine y Hamwi; sin Robinson ni Lohman"
-Metabolismo basal con varias ecuaciones,cálculo nutricional,must,yes,partial,"6 ecuaciones; sin Henry, Black ni Ten Haaf"
+Peso objetivo y peso recomendado,cálculo nutricional,must,yes,yes,"IMC normal, Robinson, Devine y Hamwi; sin Lohman"
+Metabolismo basal con varias ecuaciones,cálculo nutricional,must,yes,yes,8 ecuaciones; sin Ten Haaf
 Nivel de actividad por PAL o por actividades MET,cálculo nutricional,must,yes,yes,hecho 2026-12-23
 Gasto energético diario por EER o TMB x PAL,cálculo nutricional,must,yes,yes,EER de adultos o TMB x PAL
 Reparto de macronutrientes y fibra en % g y g por kg,cálculo nutricional,must,yes,yes,"%, g y g/kg; sin deslizadores"
 Hasta 7 planificaciones por paciente,cálculo nutricional,should,yes,yes,asignables a días
 Fuente de recomendación de micronutrientes seleccionable,cálculo nutricional,should,yes,partial,UE 1169/2011 y valores propios; sin IOM ni otras
-Curvas de crecimiento infantil OMS,cálculo nutricional,could,yes,no,S20
-Requerimientos y ganancia de peso en embarazo,cálculo nutricional,could,yes,no,S20; IOM y Atalah
+Curvas de crecimiento infantil OMS,cálculo nutricional,could,yes,yes,"OMS 0-19: peso, talla e IMC"
+Requerimientos y ganancia de peso en embarazo,cálculo nutricional,could,yes,partial,suplemento de energía IOM en embarazo y lactancia; sin curva de ganancia de peso
 Buscador de alimentos con filtro por base de datos,alimentos,must,yes,partial,filtro por base en Alimentos; en el plan solo orden
 Ordenar alimentos por nutriente,alimentos,should,yes,yes,hecho 2026-12-23
 Crear alimento propio por 100 g con medidas caseras,alimentos,must,yes,yes,34 nutrientes; editable
 Crear suplementos dietéticos,alimentos,could,yes,partial,S30; se marca como suplemento; sin campos de dosis
-Bases oficiales de composición de alimentos,alimentos,must,yes,partial,importador listo; sin datos incluidos
+Bases oficiales de composición de alimentos,alimentos,must,yes,yes,451 de USDA SR Legacy traducidos y 283 de Open Food Facts; sin yodo ni base española
 Plan alimentario con 6 comidas por defecto,plan alimentario,must,yes,yes,S21; hito 1
 Añadir renombrar cambiar hora y borrar comidas,plan alimentario,must,yes,yes,S21; hito 3
 Añadir alimentos con ración y nombre visible editable,plan alimentario,must,yes,yes,S21; gramos o medida casera y nombre editable; hito 3
@@ -115,7 +115,7 @@ App: recomendaciones y objetivos marcables,app paciente,must,yes,yes,S52; hito 5
 App: lista de la compra automática hasta 5 semanas,app paciente,should,yes,yes,alimento principal de cada línea
 App: lista de la compra manual,app paciente,could,yes,yes,hecho 2026-12-23
 App: notificaciones de comidas agua y mensajes,app paciente,should,yes,no,S58
-App: unidades configurables,app paciente,could,yes,no,S58
+App: unidades configurables,app paciente,could,yes,yes,métrico o imperial; alimentos en gramos
 App: valorar la consulta,app paciente,could,yes,yes,hecho 2026-12-23
 App para profesionales,app profesional,could,yes,no,S59; mensajes pacientes y citas
 Solicitudes de pago al paciente,pagos,should,yes,no,S34; Stripe
@@ -127,6 +127,6 @@ Acceso de secretaría sin datos clínicos,equipo,should,yes,partial,agenda y alt
 Web y blog del profesional,web profesional,could,yes,no,S35 S44
 Registro de actividad,auditoría,should,yes,yes,pantalla Actividad
 Interfaz en varios idiomas,plataforma,could,yes,no,siete idiomas en la web
-Web comercial con precios y preguntas frecuentes,web pública,must,yes,no,S02
+Web comercial con precios y preguntas frecuentes,web pública,must,yes,partial,portada con funciones y preguntas; sin precios ni textos legales
 Más de 100 infografías y cursos,recursos,could,yes,skip,contenido propiedad de Nutrium
 Programa para empresas y red de nutricionistas,nutrium care,could,yes,skip,depende de su red sus clientes y sus acuerdos

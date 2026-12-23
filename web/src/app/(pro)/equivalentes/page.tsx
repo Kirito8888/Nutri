@@ -34,9 +34,11 @@ export default async function ListsPage() {
             {l.items.map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-3 py-1">
                 <span className="min-w-0 flex-1 break-words">{i.food.name}</span>
-                <ActionForm key={i.grams} action={changeListGrams.bind(null, i.id)} submit="Guardar" variant="ghost" size="sm" className="flex items-end gap-1">
+                <ActionForm action={changeListGrams.bind(null, i.id)} submit="Guardar" variant="ghost" size="sm" className="flex items-end gap-1">
+<div key={i.grams} className="contents">
                   <div className="w-24"><Input label="Gramos" name="grams" inputMode="decimal" defaultValue={String(i.grams).replace(".", ",")} /></div>
-                </ActionForm>
+                </div>
+</ActionForm>
                 <ConfirmDelete label={`Quitar ${i.food.name} de ${l.name}`} action={dropListItem.bind(null, i.id)} />
               </li>
             ))}

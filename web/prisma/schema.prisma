@@ -205,6 +205,7 @@ model Professional {
   mealPlans               MealPlan[]
   recommendationTemplates RecommendationTemplate[]
   printFooter     String? // pie de los documentos
+  units           String   @default("metric") // metric o imperial
   measureRanges   Json? // rangos de referencia propios: {code: [min, max]}
   smtp            Json? // servidor de correo propio; la clave va cifrada
   workplaces      Workplace[]
@@ -375,6 +376,8 @@ model Patient {
   @@index([professionalId, searchName])
   @@index([professionalId, archivedAt])
   lastPeriodOn           String? // última regla, si está embarazada
+  lactationSince         String? // fecha del parto, si da el pecho
+  units                  String    @default("metric") // metric o imperial
   conversationArchivedAt DateTime?
   waterLogs    WaterLog[]
   activityLogs ActivityLog[]

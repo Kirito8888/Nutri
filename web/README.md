@@ -37,3 +37,7 @@ git push origin v1.0.1
 
 - En **Alimentos → Bases de composición** se importa un CSV propio o el JSON de USDA FoodData Central. Comprueba la licencia antes.
 - El correo saliente es opcional (**Ajustes → Correo saliente**). Sin configurarlo, nada sale del equipo.
+
+## Datos incluidos
+
+Alimentos: ver `prisma/data/LICENCIAS.md`. Curvas de crecimiento: OMS (su uso comercial requiere permiso).

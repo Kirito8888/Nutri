@@ -42,9 +42,30 @@ export const bmrEquations = {
       return male(b) ? mm * b.weightKg + mb : fm * b.weightKg + fb;
     },
   },
+  henry: {
+    label: "Henry / Oxford (2005)",
+    bmr: (b: Body) => {
+      const [, mm, mb, fm, fb] = HENRY.find(([to]) => b.ageYears < to)!;
+      return male(b) ? mm * b.weightKg + mb : fm * b.weightKg + fb;
+    },
+  },
+  // Black y colaboradores (1996): en MJ/día con la altura en metros; 1 MJ = 239 kcal.
+  black: {
+    label: "Black y col. (1996)",
+    bmr: (b: Body) => (male(b) ? 1.083 : 0.963) * b.weightKg ** 0.48 * (b.heightCm / 100) ** 0.5 * b.ageYears ** -0.13 * 239,
+  },
   katch: { label: "Katch-McArdle (masa libre de grasa)", bmr: (b: Body) => 370 + 21.6 * needsFfm(b) },
   cunningham: { label: "Cunningham (masa libre de grasa)", bmr: (b: Body) => 500 + 22 * needsFfm(b) },
 };
+// Henry 2005 (Oxford), ecuaciones por peso en kcal/día, tablas 12 y 14 del artículo original
+// (Public Health Nutrition 8:1133). [edad hasta, hombre m, hombre b, mujer m, mujer b]
+const HENRY: typeof SCHOFIELD = [
+  [30, 16.0, 545, 13.1, 558],
+  [60, 14.2, 593, 9.74, 694],
+  [70, 13.0, 567, 10.2, 572],
+  [Infinity, 13.7, 481, 10.0, 577],
+];
+
 export type BmrKey = keyof typeof bmrEquations;
 
 // EER del Institute of Medicine para adultos (leída en la página «Institute of Medicine Equation»).
@@ -84,6 +105,8 @@ export function referenceWeights(sex: Sex, heightCm: number) {
     bmiRange: [18.5 * m, 24.9 * m] as const,
     devine: (sex === "MALE" ? 50 : 45.5) + 0.9 * over,
     hamwi: sex === "MALE" ? 48 + 1.1 * over : 45.4 + 0.9 * over,
+    // Robinson (1983): por cada pulgada por encima de 5 pies.
+    robinson: (sex === "MALE" ? 52 : 49) + (sex === "MALE" ? 1.9 : 1.7) * (heightCm / 2.54 - 60),
   };
 }
 
@@ -97,4 +120,24 @@ export function pregnancy(lastPeriodOn: string, today: string) {
   const week = Math.floor((Date.parse(today) - Date.parse(lastPeriodOn)) / (7 * 864e5));
   if (!(week >= 0 && week <= 43)) return null;
   return { week, trimester: week < 14 ? 1 : week < 28 ? 2 : 3 };
+}
+
+// Energía que el Institute of Medicine (2005) suma en embarazo y lactancia, en kcal/día.
+export const LIFE_STAGES = {
+  PREGNANCY_1: { label: "Embarazo, primer trimestre", kcal: 0 },
+  PREGNANCY_2: { label: "Embarazo, segundo trimestre", kcal: 340 },
+  PREGNANCY_3: { label: "Embarazo, tercer trimestre", kcal: 452 },
+  LACTATION_1: { label: "Lactancia, primeros 6 meses", kcal: 330 },
+  LACTATION_2: { label: "Lactancia, de 7 a 12 meses", kcal: 400 },
+};
+export type LifeStage = keyof typeof LIFE_STAGES;
+
+// La etapa que corresponde hoy según las fechas de la ficha.
+export function lifeStage(lastPeriodOn: string | null, lactationSince: string | null, today: string): LifeStage | null {
+  if (lactationSince) {
+    const months = (Date.parse(today) - Date.parse(lactationSince)) / (30.4375 * 864e5);
+    if (months >= 0 && months < 12) return months < 6 ? "LACTATION_1" : "LACTATION_2";
+  }
+  const preg = lastPeriodOn ? pregnancy(lastPeriodOn, today) : null;
+  return preg ? (`PREGNANCY_${preg.trimester}` as LifeStage) : null;
 }

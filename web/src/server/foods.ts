@@ -24,7 +24,7 @@ export async function listFoods(professionalId: string, q = "", sort: FoodSort =
   const where = {
     ...visibleTo(professionalId),
     AND: words.map((w) => ({ searchName: { contains: w } })),
-    ...(sourceId === "propios" ? { professionalId, sourceId: null } : sourceId === "ejemplo" ? { professionalId: null } : sourceId ? { sourceId } : {}),
+    ...(sourceId === "propios" ? { professionalId, sourceId: null } : sourceId === "ejemplo" ? { professionalId: null, sourceId: null } : sourceId ? { sourceId } : {}),
   };
   if (sort === "name") return (await db.food.findMany({ where, include, orderBy: { searchName: "asc" }, take: limit })).map(view);
   // De más a menos; los que no tienen dato, al final.

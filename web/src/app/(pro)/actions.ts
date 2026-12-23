@@ -7,14 +7,15 @@ import { z } from "zod";
 import { decimal, parse, run, type FormState } from "@/server/action";
 import { CLINICAL_FIELDS } from "@/lib/clinical";
 import { MEASUREMENT_TYPES } from "@/lib/measurement-types";
+import { toMetric, units } from "@/lib/units";
 import { addObservation, createForm, deleteObservation, saveRecord } from "@/server/clinical";
 import { saveConsultation, startConsultation } from "@/server/consultations";
 import { deleteEnergyPlan, saveEnergyPlan } from "@/server/energy";
-import { bmrEquations, EER_LEVELS, type BmrKey, type EerLevel } from "@/lib/nutrition/equations";
+import { bmrEquations, EER_LEVELS, LIFE_STAGES, type BmrKey, type EerLevel, type LifeStage } from "@/lib/nutrition/equations";
 import { deleteFile } from "@/server/files";
 import { addGoal, toggleGoal } from "@/server/goals";
 import { chooseTypes, deleteMeasurement, importMeasurements, recordMeasurements, saveBodyFat, setRange } from "@/server/measurements";
-import { createPatient, invitePatient, setLastPeriod } from "@/server/patients";
+import { createPatient, invitePatient, setLactation, setLastPeriod } from "@/server/patients";
 import { requireProfessional } from "@/server/session";
 
 const day = z.iso.date("Escribe una fecha válida.");
@@ -45,7 +46,7 @@ export async function addMeasurements(patientId: string, _: FormState, form: For
     const values: Record<string, number> = {};
     for (const [code, label] of MEASUREMENT_TYPES) {
       const raw = String(form.get(code) ?? "").trim();
-      if (raw) values[code] = decimal(label, 0, 10000).parse(raw);
+      if (raw) values[code] = toMetric(decimal(label, 0, 10000).parse(raw), MEASUREMENT_TYPES.find((t) => t[0] === code)![3], units(pro.units));
     }
     await recordMeasurements(pro.id, patientId, measuredOn, values);
     refresh();
@@ -72,9 +73,10 @@ export async function saveEnergy(patientId: string, _: FormState, form: FormData
         proteinPerKg: optional("Proteína por kg", 0, 6),
         fatPerKg: optional("Grasa por kg", 0, 5),
         fiberG: optional("Fibra", 0, 150),
-        targetWeightKg: optional("Peso objetivo", 20, 350),
-        fatFreeMassKg: optional("Masa libre de grasa", 10, 200),
+        targetWeightKg: optional("Peso objetivo", 20, 800),
+        fatFreeMassKg: optional("Masa libre de grasa", 10, 450),
         referenceSource: z.string().max(40).optional(),
+        lifeStage: z.enum(["auto", "none", ...(Object.keys(LIFE_STAGES) as [LifeStage, ...LifeStage[]])]).optional(),
       }),
       form,
     );
@@ -84,6 +86,7 @@ export async function saveEnergy(patientId: string, _: FormState, form: FormData
       return [{ name: name.slice(0, 60), met: decimal("MET", 1, 25).parse(form.get(`met${i}`)), minutes: decimal("Minutos", 1, 600).parse(form.get(`minutes${i}`)), perWeek: decimal("Veces por semana", 1, 21).parse(form.get(`times${i}`)) }];
     });
     const { macroMode, carbPct, proteinPct, fatPct, proteinPerKg, fatPerKg, ...rest } = input;
+    for (const k of ["targetWeightKg", "fatFreeMassKg"] as const) if (rest[k] !== undefined) rest[k] = toMetric(rest[k], "kg", units(pro.units));
     if (macroMode === "perKg" && (proteinPerKg === undefined || fatPerKg === undefined)) return { error: "Escribe la proteína y la grasa en gramos por kilo.", values: Object.fromEntries([...form].map(([k, v]) => [k, String(v)])) };
     await saveEnergyPlan(pro.id, patientId, { ...rest, activities, ...(macroMode === "perKg" ? { proteinPerKg, fatPerKg } : { carbPct, proteinPct, fatPct }) });
     refresh();
@@ -168,7 +171,7 @@ export async function createGoal(patientId: string, _: FormState, form: FormData
     await addGoal(pro.id, patientId, {
       title: input.title,
       typeCode: input.typeCode || undefined,
-      targetValue: input.targetValue === "" ? undefined : input.targetValue,
+      targetValue: input.targetValue === "" ? undefined : toMetric(input.targetValue, MEASUREMENT_TYPES.find((t) => t[0] === input.typeCode)?.[3] ?? "", units(pro.units)),
       dueOn: input.dueOn || undefined,
     });
     refresh();
@@ -235,6 +238,8 @@ export async function savePregnancy(patientId: string, _: FormState, form: FormD
     const pro = await requireProfessional();
     const value = String(form.get("lastPeriodOn") ?? "");
     await setLastPeriod(pro.id, patientId, value ? day.parse(value) : null);
+    const born = String(form.get("lactationSince") ?? "");
+    await setLactation(pro.id, patientId, born ? day.parse(born) : null);
     refresh();
     return { ok: "Guardado." };
   });

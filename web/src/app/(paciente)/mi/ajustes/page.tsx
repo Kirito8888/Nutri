@@ -1,5 +1,6 @@
 import { ActionForm } from "@/components/action-form";
-import { Input } from "@/components/ui/field";
+import { editMyUnits } from "../../habit-actions";
+import { Input, Select } from "@/components/ui/field";
 import { Card } from "@/components/ui/surface";
 import { db } from "@/server/db";
 import { requirePatient } from "@/server/session";
@@ -17,6 +18,16 @@ export default async function MySettingsPage() {
         <p className="break-words">{patient.name}</p>
         <p className="break-all text-text-muted">{account.email}</p>
         <p className="mt-2 text-text-muted">Para cambiar estos datos, habla con tu nutricionista.</p>
+      </Card>
+      <Card title="Unidades">
+        <ActionForm action={editMyUnits} submit="Guardar unidades" variant="secondary">
+<div key={patient.units} className="contents">
+          <Select label="Sistema" name="units" defaultValue={patient.units}>
+            <option value="metric">Métrico (kg, cm, litros)</option>
+            <option value="imperial">Imperial (lb, in, fl oz)</option>
+          </Select>
+        </div>
+</ActionForm>
       </Card>
       <Card title="Cambiar contraseña">
         <ActionForm action={newPassword} submit="Cambiar contraseña">

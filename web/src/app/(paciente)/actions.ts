@@ -6,6 +6,7 @@ import { z } from "zod";
 import { decimal, parse, run, type FormState } from "@/server/action";
 import { changePassword } from "@/server/accounts";
 import { answerAppointment } from "@/server/booking";
+import { toMetric, units } from "@/lib/units";
 import * as diary from "@/server/diary";
 import { UserError } from "@/server/errors";
 import { markRead, sendMessage } from "@/server/messages";
@@ -73,7 +74,7 @@ export async function removeDiaryMeal(diaryMealId: string, on: string) {
 }
 
 export async function saveWeight(_: FormState, form: FormData) {
-  return act(form, (patient) => logWeight(patient, decimal("Peso", 20, 350).parse(form.get("weight")), day.parse(form.get("day"))), "Peso guardado.");
+  return act(form, (patient) => logWeight(patient, toMetric(decimal("Peso", 1, 800).parse(form.get("weight")), "kg", units(patient.units)), day.parse(form.get("day"))), "Peso guardado.");
 }
 export async function removeWeight(measurementId: string) {
   await deleteOwnWeight(await requirePatient(), id.parse(measurementId));

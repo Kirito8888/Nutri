@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { db } from "../src/server/db";
 import { registerProfessional } from "../src/server/accounts";
 import { normalize } from "../src/lib/text";
-import { ensureCatalog } from "../src/server/catalog";
+import { ensureCatalog, ensureFoods } from "../src/server/catalog";
 
 // VALORES DE EJEMPLO: cifras aproximadas por 100 g escritas a mano para probar la
 // aplicación. No proceden de una tabla de composición verificada. No usar en consulta.
@@ -35,6 +35,7 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 
 async function main() {
   await ensureCatalog();
+  await ensureFoods();
   for (const [name, ...values] of FOODS) {
     if (await db.food.findFirst({ where: { professionalId: null, name } })) continue;
     await db.food.create({

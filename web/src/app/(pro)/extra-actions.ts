@@ -6,6 +6,7 @@ import * as agenda from "@/server/agenda";
 import { db } from "@/server/db";
 import * as messages from "@/server/messages";
 import { requireProfessional } from "@/server/session";
+import { saveProUnits } from "@/server/settings";
 import { saveSmtp, testSmtp } from "@/server/smtp";
 
 type Pro = Awaited<ReturnType<typeof requireProfessional>>;
@@ -54,4 +55,8 @@ export async function editSmtp(_: FormState, form: FormData) {
 }
 export async function sendTest(_: FormState, form: FormData) {
   return act(form, async (pro) => testSmtp(pro.id, (await db.user.findUniqueOrThrow({ where: { id: pro.userId } })).email), "Enviado. Revisa tu bandeja.");
+}
+
+export async function editUnits(_: FormState, form: FormData) {
+  return act(form, (pro) => saveProUnits(pro.id, String(form.get("units"))), "Unidades guardadas.");
 }

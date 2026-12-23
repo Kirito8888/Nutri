@@ -186,3 +186,15 @@ infantiles, necesidades en embarazo, Apple Health, notificaciones y unidades.
 
 No comprobado en el navegador: importar pacientes y mediciones desde archivo, logo y fotos, correo real con un
 proveedor, arrastrar en el editor y el PDF tras el diálogo de impresión.
+
+## 2026-12-23 · Datos clínicos (1.2.0)
+
+734 alimentos incluidos (`web/prisma/data/LICENCIAS.md`), percentiles OMS 0-19, suplemento de embarazo y lactancia,
+Henry, Black y Robinson, unidades imperiales y portada pública. Migración `clinica` sin pérdida de datos.
+
+Fuentes: Henry en el artículo original (Public Health Nutrition 2005); Black, Robinson y suplementos del IOM
+confirmados en resultados de búsqueda, no en los originales (la lactancia, en un solo resumen): cotejar antes de
+usar con pacientes. Tablas de la OMS descargadas de who.int; su uso comercial requiere permiso de la OMS.
+
+Pendiente: yodo y base española de composición, ganancia de peso en el embarazo, percentiles en menores para
+perímetro cefálico, precios y textos legales de la portada.

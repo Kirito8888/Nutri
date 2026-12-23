@@ -131,7 +131,7 @@ export async function importFoods(professionalId: string, info: SourceInfo, food
 }
 
 export function listFoodSources(professionalId: string) {
-  return db.foodSource.findMany({ where: { code: { startsWith: `${professionalId}:` } }, include: { _count: { select: { foods: { where: { archivedAt: null } } } } } });
+  return db.foodSource.findMany({ where: { OR: [{ code: { startsWith: `${professionalId}:` } }, { code: { startsWith: "comun:" } }] }, include: { _count: { select: { foods: { where: { archivedAt: null } } } } } });
 }
 
 // Se archivan: pueden estar en planes y diarios.

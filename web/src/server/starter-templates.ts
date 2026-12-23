@@ -40,7 +40,7 @@ const TEMPLATES: { name: string; meals: Line[][] }[] = [
 ];
 
 export async function addStarterTemplates(professionalId: string) {
-  const foods = new Map((await db.food.findMany({ where: { professionalId: null, archivedAt: null }, select: { id: true, name: true } })).map((f) => [f.name, f.id]));
+  const foods = new Map((await db.food.findMany({ where: { professionalId: null, sourceId: null, archivedAt: null }, select: { id: true, name: true } })).map((f) => [f.name, f.id]));
   if (!foods.size) throw new UserError("Falta el catálogo de ejemplo.");
   const present = new Set((await db.mealPlan.findMany({ where: { professionalId, kind: "TEMPLATE" }, select: { name: true } })).map((p) => p.name));
   const missing = TEMPLATES.filter((t) => !present.has(t.name));

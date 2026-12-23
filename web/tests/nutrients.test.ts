@@ -48,7 +48,7 @@ describe("nutrientes y bases", () => {
     await expect(importFoods(me, { ...info, license: "" }, rows)).rejects.toThrow(UserError);
     expect(await importFoods(me, info, rows)).toEqual({ added: 3, updated: 0 });
     expect(await importFoods(me, info, rows)).toEqual({ added: 0, updated: 3 });
-    const [source] = await listFoodSources(me);
+    const source = (await listFoodSources(me)).find((s) => s.name === info.name);
     const byIron = await listFoods(me, "importad", "iron", { sourceId: source!.id });
     expect(byIron.map((f) => f.name)).toEqual(["Berberecho importado", "Zanahoria importada", "Aire importado"]);
     expect((await listFoods(me, "importado berbe")).length).toBe(1);

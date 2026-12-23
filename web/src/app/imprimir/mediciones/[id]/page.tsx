@@ -1,9 +1,12 @@
 import { PrintControls } from "@/components/print-controls";
 import { PrintFooter, PrintHeader } from "@/components/print-header";
+import { GrowthCard } from "@/components/growth-card";
+import { ADULT_AGE, ageOn } from "@/lib/nutrition/equations";
 import { TrendChart } from "@/components/trend-chart";
 import { formatDay, today } from "@/lib/dates";
 import { GROUP_LABELS } from "@/lib/measurement-types";
 import { num } from "@/lib/text";
+import { show as convert, unitOf, units } from "@/lib/units";
 import { listMeasurements, measureRanges, outOfRange } from "@/server/measurements";
 import { requireProfessional } from "@/server/session";
 import { loadPatient } from "../../../(pro)/pacientes/[id]/load";
@@ -29,15 +32,16 @@ export default async function PrintMeasurementsPage({ params }: { params: Promis
               const { name, unit } = rows[0]!.type;
               return (
                 <div key={code} className="mt-3 break-inside-avoid">
-                  <h3 className="font-semibold">{name} ({unit})</h3>
-                  <p className="tabular-nums">{rows.map((m) => `${formatDay(m.measuredOn)}: ${num.format(m.value)}${outOfRange(ranges, code, m.value) ? ` (${outOfRange(ranges, code, m.value)})` : ""}`).join(" · ")}</p>
-                  {rows.length > 1 && code === "weight" && <TrendChart title={name} unit={unit} points={[...rows].reverse().map((m) => ({ day: m.measuredOn, label: formatDay(m.measuredOn), value: m.value }))} />}
+                  <h3 className="font-semibold">{name} ({unitOf(unit, units(pro.units))})</h3>
+                  <p className="tabular-nums">{rows.map((m) => `${formatDay(m.measuredOn)}: ${num.format(convert(m.value, unit, units(pro.units)))}${outOfRange(ranges, code, m.value) ? ` (${outOfRange(ranges, code, m.value)})` : ""}`).join(" · ")}</p>
+                  {rows.length > 1 && code === "weight" && <TrendChart title={name} unit={unitOf(unit, units(pro.units))} points={[...rows].reverse().map((m) => ({ day: m.measuredOn, label: formatDay(m.measuredOn), value: convert(m.value, unit, units(pro.units)) }))} />}
                 </div>
               );
             })}
           </section>
         );
       })}
+      {ageOn(patient.birthDate, today()) < ADULT_AGE && <GrowthCard professionalId={pro.id} patientId={patient.id} system={units(pro.units)} />}
       <PrintFooter professionalId={pro.id} />
     </main>
   );

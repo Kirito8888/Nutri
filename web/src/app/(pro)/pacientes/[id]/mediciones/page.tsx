@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Card, CollapsibleCard, EmptyState } from "@/components/ui/surface";
 import { formatDay, today } from "@/lib/dates";
-import { bmi, bmiCategory } from "@/lib/nutrition/equations";
+import { GrowthCard } from "@/components/growth-card";
+import { ADULT_AGE, ageOn, bmi, bmiCategory } from "@/lib/nutrition/equations";
+import { measure, show, unitOf, units } from "@/lib/units";
 import { GROUP_LABELS } from "@/lib/measurement-types";
 import { num } from "@/lib/text";
 import { listGoals } from "@/server/goals";
@@ -18,6 +20,8 @@ import { loadPatient } from "../load";
 export default async function MeasurementsPage({ params }: { params: Promise<{ id: string }> }) {
   const { pro, patient } = await loadPatient(params);
   const [list, types, goals] = await Promise.all([listMeasurements(pro.id, patient.id), visibleTypes(pro.id), listGoals(pro.id, patient.id)]);
+  const system = units(pro.units);
+  const adult = ageOn(patient.birthDate, today()) >= ADULT_AGE;
   const [ranges, estimates] = await Promise.all([measureRanges(pro.id), fatEstimates(pro.id, patient.id)]);
   const last = (code: string) => list.find((m) => m.typeCode === code)?.value;
   const waist = last("waist"), hip = last("hip");
@@ -35,7 +39,7 @@ export default async function MeasurementsPage({ params }: { params: Promise<{ i
           {Object.entries(GROUP_LABELS).map(([group, title]) => (
             <CollapsibleCard key={group} title={title} defaultOpen={group === "BASIC"}>
               <div className="grid gap-4 sm:grid-cols-3">
-                {types.filter((t) => t.group === group).map((t) => <Input key={t.code} label={t.name} name={t.code} unit={t.unit} inputMode="decimal" />)}
+                {types.filter((t) => t.group === group).map((t) => <Input key={t.code} label={t.name} name={t.code} unit={unitOf(t.unit, system)} inputMode="decimal" />)}
               </div>
             </CollapsibleCard>
           ))}
@@ -50,7 +54,7 @@ export default async function MeasurementsPage({ params }: { params: Promise<{ i
                 <div className="min-w-0">
                   <span className={g.completedAt ? "break-words text-text-muted line-through" : "font-semibold break-words"}>{g.title}</span>
                   <p className="text-text-muted">
-                    {[g.type && g.targetValue !== null && `${g.type.name}: ${num.format(g.targetValue)} ${g.type.unit}`, g.dueOn && `antes del ${formatDay(g.dueOn)}`, g.completedAt && "cumplido"].filter(Boolean).join(" · ")}
+                    {[g.type && g.targetValue !== null && `${g.type.name}: ${measure(g.targetValue, g.type.unit, system)}`, g.dueOn && `antes del ${formatDay(g.dueOn)}`, g.completedAt && "cumplido"].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <form action={completeGoal.bind(null, g.id)}>
@@ -66,14 +70,16 @@ export default async function MeasurementsPage({ params }: { params: Promise<{ i
             <Input label="Fecha límite" name="dueOn" type="date" />
             <Select label="Medida (opcional)" name="typeCode" defaultValue="">
               <option value="">Sin medida</option>
-              {types.map((t) => <option key={t.code} value={t.code}>{t.name} ({t.unit})</option>)}
+              {types.map((t) => <option key={t.code} value={t.code}>{t.name} ({unitOf(t.unit, system)})</option>)}
             </Select>
             <Input label="Valor a alcanzar" name="targetValue" inputMode="decimal" />
           </div>
         </ActionForm>
       </Card>
 
-      {value !== null && (
+      {!adult && <GrowthCard professionalId={pro.id} patientId={patient.id} system={system} />}
+
+      {value !== null && adult && (
         <Card title="Índices">
           <p>IMC <strong>{num.format(value)}</strong> · {bmiCategory(value)}</p>
           {waist && hip && <p>Cintura/cadera <strong>{(waist / hip).toFixed(2).replace(".", ",")}</strong></p>}
@@ -86,7 +92,7 @@ export default async function MeasurementsPage({ params }: { params: Promise<{ i
           <ul className="divide-y divide-border">
             {estimates.map((e) => (
               <li key={e.key} className="flex items-center justify-between gap-3 py-2">
-                <span>{e.label}: <strong>{num.format(e.fatPct)} %</strong>{weight && <span className="text-text-muted"> · {num.format((weight * e.fatPct) / 100)} kg de grasa</span>}</span>
+                <span>{e.label}: <strong>{num.format(e.fatPct)} %</strong>{weight && <span className="text-text-muted"> · {measure((weight * e.fatPct) / 100, "kg", system)} de grasa</span>}</span>
                 <form action={keepBodyFat.bind(null, patient.id, e.key)}><Button type="submit" size="sm" variant="secondary" aria-label={`Registrar el resultado de ${e.label}`}>Registrar</Button></form>
               </li>
             ))}
@@ -108,13 +114,13 @@ export default async function MeasurementsPage({ params }: { params: Promise<{ i
         const change = rows.length > 1 ? rows[0]!.value - rows[rows.length - 1]!.value : null;
         return (
           <CollapsibleCard key={t.code} defaultOpen={t.code === "weight"}
-            title={`${t.name}: ${num.format(rows[0]!.value)} ${t.unit}${change === null ? "" : ` (${change > 0 ? "+" : ""}${num.format(change)} desde el inicio)`}`}>
-            {rows.length > 1 && <TrendChart title={t.name} unit={t.unit} target={target} points={[...rows].reverse().map((m) => ({ day: m.measuredOn, label: formatDay(m.measuredOn), value: m.value }))} />}
+            title={`${t.name}: ${measure(rows[0]!.value, t.unit, system)}${change === null ? "" : ` (${change > 0 ? "+" : ""}${num.format(show(change, t.unit, system))} desde el inicio)`}`}>
+            {rows.length > 1 && <TrendChart title={t.name} unit={unitOf(t.unit, system)} target={target === undefined ? undefined : show(target, t.unit, system)} points={[...rows].reverse().map((m) => ({ day: m.measuredOn, label: formatDay(m.measuredOn), value: show(m.value, t.unit, system) }))} />}
             <ul className="divide-y divide-border">
               {rows.map((m) => (
                 <li key={m.id} className="flex items-center gap-3 py-1">
                   <span className="flex-1">{formatDay(m.measuredOn)}{m.equation && <span className="block text-xs text-text-muted">{m.equation}</span>}</span>
-                  <span className="font-semibold tabular-nums">{num.format(m.value)} {m.type.unit}{outOfRange(ranges, t.code, m.value) && <span className="ml-2 text-warning">{outOfRange(ranges, t.code, m.value)}</span>}</span>
+                  <span className="font-semibold tabular-nums">{measure(m.value, m.type.unit, system)}{outOfRange(ranges, t.code, m.value) && <span className="ml-2 text-warning">{outOfRange(ranges, t.code, m.value)}</span>}</span>
                   <ConfirmDelete label={`Borrar ${t.name.toLowerCase()} del ${formatDay(m.measuredOn)}`} action={removeMeasurement.bind(null, m.id)} />
                 </li>
               ))}

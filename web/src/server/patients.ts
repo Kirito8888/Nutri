@@ -1,6 +1,6 @@
 // Toda función recibe quién pregunta y filtra por ello.
 import { normalize } from "@/lib/text";
-import { today } from "@/lib/dates";
+import { addDays, today } from "@/lib/dates";
 import { pregnancy } from "@/lib/nutrition/equations";
 import { cancelAppointment } from "./agenda";
 import { audit } from "./audit";
@@ -137,4 +137,12 @@ export async function setLastPeriod(professionalId: string, patientId: string, d
   if (day && patient.sex !== "FEMALE") throw new UserError("Solo se aplica a fichas con sexo femenino para el cálculo.");
   if (day && (!pregnancy(day, today()) || day > today())) throw new UserError("La fecha no corresponde a un embarazo en curso.");
   await db.patient.update({ where: { id: patientId }, data: { lastPeriodOn: day } });
+}
+
+// Fecha del parto mientras da el pecho (hasta un año). Vacía: no está en lactancia.
+export async function setLactation(professionalId: string, patientId: string, day: string | null) {
+  const patient = await getPatient(professionalId, patientId);
+  if (day && patient.sex !== "FEMALE") throw new UserError("Solo se aplica a fichas con sexo femenino para el cálculo.");
+  if (day && (day > today() || day < addDays(today(), -365))) throw new UserError("La fecha del parto debe ser del último año.");
+  await db.patient.update({ where: { id: patientId }, data: { lactationSince: day } });
 }

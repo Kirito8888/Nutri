@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { decimal, run, type FormState } from "@/server/action";
+import { toMetric, units } from "@/lib/units";
 import * as habits from "@/server/habits";
+import { savePatientUnits } from "@/server/settings";
 import { requirePatient } from "@/server/session";
 
 type Patient = Awaited<ReturnType<typeof requirePatient>>;
@@ -21,7 +23,7 @@ async function tap(work: (patient: Patient) => Promise<unknown>) {
 
 export const quickWater = async (day: string, ml: number) => tap((p) => habits.logWater(p, day, ml));
 export async function addWater(day: string, _: FormState, form: FormData) {
-  return act(form, (p) => habits.logWater(p, day, Math.round(decimal("Mililitros", 50, 3000).parse(form.get("ml")))), "Apuntado.");
+  return act(form, (p) => habits.logWater(p, day, Math.round(toMetric(decimal("Cantidad", 1, 3000).parse(form.get("ml")), "ml", units(p.units)))), "Apuntado.");
 }
 export async function addActivity(day: string, _: FormState, form: FormData) {
   return act(form, (p) => habits.logActivity(p, day, {
@@ -51,4 +53,8 @@ export async function review(appointmentId: string, _: FormState, form: FormData
     comment: String(form.get("comment") ?? ""),
     anonymous: form.get("anonymous") === "on",
   }), "Gracias por tu opinión.");
+}
+
+export async function editMyUnits(_: FormState, form: FormData) {
+  return act(form, (p) => savePatientUnits(p.id, String(form.get("units"))), "Unidades guardadas.");
 }

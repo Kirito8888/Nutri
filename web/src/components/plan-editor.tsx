@@ -107,7 +107,8 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
       {covered !== 127 && <p className="text-warning">Sin plan: {bitsOf(127 & ~covered).map((i) => WEEKDAYS[i]).join(", ")}.</p>}
 
       <CollapsibleCard key={`days-${day.id}`} title="Repartir la semana">
-        <ActionForm key={`${day.id}-${day.mask}`} action={actions.changeDays.bind(null, day.id)} submit="Aplicar">
+        <ActionForm action={actions.changeDays.bind(null, day.id)} submit="Aplicar">
+<div key={`${day.id}-${day.mask}`} className="contents">
           <fieldset className="flex flex-wrap gap-x-4">
             <legend className="mb-1 font-semibold">Días</legend>
             {WEEKDAYS.map((name, i) => <Checkbox key={name} label={name} name="weekday" value={i} defaultChecked={!!(day.mask & (1 << i))} />)}
@@ -116,7 +117,8 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
             <option value="split">Crear una versión aparte para los días marcados, copiando esta</option>
             <option value="set">Usar esta versión en los días marcados</option>
           </Select>
-        </ActionForm>
+        </div>
+</ActionForm>
       </CollapsibleCard>
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_var(--spacing-aside)]">
@@ -153,21 +155,25 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
                         <details>
                           <summary className="py-1 text-accent">Cambiar cantidad o alternativas<span className="sr-only"> de {first!.name}</span></summary>
                           <div className="flex flex-col gap-3 rounded-md bg-surface-muted p-3">
-                            <ActionForm key={`${first!.quantity}-${first!.name}`} action={actions.setQuantity.bind(null, item.id)} submit="Guardar cambios" variant="secondary" size="sm">
+                            <ActionForm action={actions.setQuantity.bind(null, item.id)} submit="Guardar cambios" variant="secondary" size="sm">
+<div key={`${first!.quantity}-${first!.name}`} className="contents">
                               <div className="grid gap-3 sm:grid-cols-[auto_1fr]">
                                 <Input label={first!.recipeId ? "Raciones" : first!.measureId ? "Número de medidas" : "Gramos"} name="quantity" inputMode="decimal" defaultValue={String(first!.quantity).replace(".", ",")} />
                                 <Input label="Nombre que verá el paciente" name="displayName" defaultValue={first!.name} maxLength={120} />
                               </div>
-                            </ActionForm>
+                            </div>
+</ActionForm>
                             {sections.length > 0 && (
-                              <ActionForm key={item.section ?? ""} action={actions.changeSection.bind(null, item.id)} submit="Guardar sección" variant="secondary" size="sm" className="flex flex-wrap items-end gap-2">
+                              <ActionForm action={actions.changeSection.bind(null, item.id)} submit="Guardar sección" variant="secondary" size="sm" className="flex flex-wrap items-end gap-2">
+<div key={item.section ?? ""} className="contents">
                                 <div className="min-w-40 flex-1">
                                   <Select label="Sección" name="section" defaultValue={item.section ?? ""}>
                                     <option value="">Sin sección</option>
                                     {sections.map((s) => <option key={s} value={s}>{s}</option>)}
                                   </Select>
                                 </div>
-                              </ActionForm>
+                              </div>
+</ActionForm>
                             )}
                             {alternatives.length > 0 && (
                               <ActionForm action={actions.recalc.bind(null, item.id)} submit="Recalcular alternativas" variant="secondary" size="sm" className="flex flex-wrap items-end gap-2">
@@ -240,12 +246,14 @@ export async function PlanEditor({ professionalId, planId, base, group, target, 
               <NutrientMeter label="Grasas" value={day.totals.fat} target={goal ? Math.round(goal.fat) : undefined} unit="g" series="fat" />
               <NutrientMeter label="Fibra" value={day.totals.fiber} target={(own ?? targets[0])?.fiberG ?? undefined} unit="g" series="fiber" />
               {targets.length > 1 && (
-                <ActionForm key={`${day.id}-${day.energyPlanId}`} action={actions.changeDayTarget.bind(null, day.id)} submit="Usar este objetivo" variant="secondary" size="sm">
+                <ActionForm action={actions.changeDayTarget.bind(null, day.id)} submit="Usar este objetivo" variant="secondary" size="sm">
+<div key={`${day.id}-${day.energyPlanId}`} className="contents">
                   <Select label="Objetivo de estos días" name="energyPlanId" defaultValue={day.energyPlanId ?? ""}>
                     <option value="">El general</option>
                     {targets.map((t) => <option key={t.id} value={t.id}>{t.name}: {kcal.format(t.targetKcal)} kcal</option>)}
                   </Select>
-                </ActionForm>
+                </div>
+</ActionForm>
               )}
               {plan.patientId && !target && <p className="text-text-muted">Sin objetivo: calcúlalo en Planificación.</p>}
               <NutrientAnalysis lines={lines.map((l) => l.nutrients)} meals={day.meals.filter((m) => m.items.length).map((m) => ({ name: m.name, lines: m.items.map((i) => i.options[0]!.nutrients) }))} references={references} source={source} />

@@ -11,8 +11,8 @@ export const GROUP_LABELS: Record<MeasurementGroup, string> = {
 // [código, nombre, grupo, unidad, mínimo, máximo]. Los límites solo frenan errores al teclear:
 // no son rangos de referencia clínicos.
 export const MEASUREMENT_TYPES: [string, string, MeasurementGroup, string, number, number][] = [
-  ["weight", "Peso", "BASIC", "kg", 20, 350],
-  ["height", "Altura", "BASIC", "cm", 40, 250],
+  ["weight", "Peso", "BASIC", "kg", 1, 350],
+  ["height", "Altura", "BASIC", "cm", 30, 250],
   ["waist", "Cintura", "CIRCUMFERENCE", "cm", 30, 250],
   ["hip", "Cadera", "CIRCUMFERENCE", "cm", 30, 250],
   ["arm", "Brazo", "CIRCUMFERENCE", "cm", 10, 90],

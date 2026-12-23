@@ -3,6 +3,7 @@ import { ConfirmDelete } from "@/components/confirm-button";
 import { Input, Select } from "@/components/ui/field";
 import { Card } from "@/components/ui/surface";
 import { num } from "@/lib/text";
+import { measure } from "@/lib/units";
 import { shoppingLists } from "@/server/habits";
 import { requirePatient } from "@/server/session";
 import { addItem, dropShopping, newManualShopping, newShopping, toggleItem } from "../../habit-actions";
@@ -31,7 +32,7 @@ export default async function ShoppingPage() {
                 <form action={toggleItem.bind(null, i.id)}>
                   <button type="submit" aria-pressed={!!i.doneAt} className="flex min-h-10 w-full items-center justify-between gap-3 text-left aria-pressed:text-text-muted aria-pressed:line-through">
                     <span className="min-w-0 break-words">{i.name}</span>
-                    {i.gramsMin !== null && <span className="shrink-0 tabular-nums">{i.gramsMin >= 1000 ? `${num.format(i.gramsMin / 1000)} kg` : `${i.gramsMin} g`}</span>}
+                    {i.gramsMin !== null && <span className="shrink-0 tabular-nums">{patient.units === "imperial" ? measure(i.gramsMin, "g", "imperial") : i.gramsMin >= 1000 ? `${num.format(i.gramsMin / 1000)} kg` : `${i.gramsMin} g`}</span>}
                   </button>
                 </form>
               </li>

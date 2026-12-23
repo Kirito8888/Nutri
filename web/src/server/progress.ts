@@ -1,6 +1,7 @@
 // Peso y objetivos, desde el lado del paciente.
 import { addDays, today } from "@/lib/dates";
 import { db } from "./db";
+import { minimumFor } from "./measurements";
 import { NotFound, UserError } from "./errors";
 
 type Patient = { id: string; canLogWeight: boolean };
@@ -19,8 +20,10 @@ export async function logWeight(patient: Patient, value: number, day: string) {
   if (!patient.canLogWeight) throw new UserError("Tu nutricionista no ha activado el registro de peso.");
   if (day > today() || day < addDays(today(), -365)) throw new UserError("La fecha debe ser de este último año y no futura.");
   const type = await db.measurementType.findUniqueOrThrow({ where: { code: "weight" } });
-  if ((type.minValue !== null && value < type.minValue) || (type.maxValue !== null && value > type.maxValue)) {
-    throw new UserError(`El peso debe estar entre ${type.minValue} y ${type.maxValue} ${type.unit}.`);
+  const { birthDate } = await db.patient.findUniqueOrThrow({ where: { id: patient.id } });
+  const min = minimumFor("weight", type.minValue, birthDate);
+  if ((min !== null && value < min) || (type.maxValue !== null && value > type.maxValue)) {
+    throw new UserError(`El peso debe estar entre ${min} y ${type.maxValue} ${type.unit}.`);
   }
   // Un peso propio por día: repetir lo corrige.
   const mine = await db.measurement.findFirst({ where: { patientId: patient.id, typeCode: "weight", measuredOn: day, author: "PATIENT" } });

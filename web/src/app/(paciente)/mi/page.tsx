@@ -8,7 +8,8 @@ import { formatDay, formatTime, formatWhen, today, weekdayBit } from "@/lib/date
 import { patientAppointments } from "@/server/booking";
 import { ActionForm } from "@/components/action-form";
 import { Checkbox, Select, Textarea } from "@/components/ui/field";
-import { kcal, num } from "@/lib/text";
+import { kcal } from "@/lib/text";
+import { units, water } from "@/lib/units";
 import { habitsOn, visitToReview } from "@/server/habits";
 import { review } from "../habit-actions";
 import { mealsOn } from "@/server/diary";
@@ -43,7 +44,7 @@ export default async function TodayPage() {
         </Card>
       )}
       <Card title="Agua y actividad" action={<Link href="/mi/habitos" className="font-semibold text-accent">Apuntar</Link>}>
-        <p>{num.format(habits.waterTotal / 1000)} l de agua{habits.waterGoal && ` de ${num.format(habits.waterGoal / 1000)}`} · {habits.activity.reduce((t, a) => t + a.minutes, 0)} min de actividad</p>
+        <p>{water(habits.waterTotal, units(patient.units))} de agua{habits.waterGoal ? ` de ${water(habits.waterGoal, units(patient.units))}` : ""} · {habits.activity.reduce((t, a) => t + a.minutes, 0)} min de actividad</p>
         <p className="mt-2"><Link href="/mi/compra" className="font-semibold text-accent">Lista de la compra</Link> · <Link href="/mi/recetas" className="font-semibold text-accent">Recetas</Link></p>
       </Card>
       {toReview && (

@@ -1,6 +1,6 @@
 import { today } from "@/lib/dates";
 import { checkMacros, energyNeeds, macrosFromPerKg, type Activity, type Method } from "@/lib/nutrition/energy";
-import { ADULT_AGE, ageOn, type BmrKey, type EerLevel } from "@/lib/nutrition/equations";
+import { ADULT_AGE, ageOn, lifeStage, type BmrKey, type EerLevel, type LifeStage } from "@/lib/nutrition/equations";
 import { db } from "./db";
 import { NotFound, UserError } from "./errors";
 import { latest } from "./measurements";
@@ -20,6 +20,8 @@ export type EnergyInput = {
   fatFreeMassKg?: number;
   fiberG?: number;
   referenceSource?: string;
+  // "auto": según las fechas de la ficha; "none": sin suplemento.
+  lifeStage?: LifeStage | "auto" | "none";
   // Reparto: en porcentaje, o proteína y grasa en g por kg.
   carbPct?: number;
   proteinPct?: number;
@@ -30,7 +32,14 @@ export type EnergyInput = {
 
 export async function saveEnergyPlan(professionalId: string, patientId: string, input: EnergyInput) {
   const patient = await getPatient(professionalId, patientId);
-  const { weight, height, fatFreeMass } = await latest(professionalId, patientId);
+  const { weight: current, height, fatFreeMass } = await latest(professionalId, patientId);
+  const chosen = input.lifeStage ?? "auto";
+  const stage = chosen === "none" || patient.sex !== "FEMALE" ? null : chosen === "auto" ? lifeStage(patient.lastPeriodOn, patient.lactationSince, today()) : chosen;
+  // En el embarazo se calcula con el peso de antes, si está apuntado: el suplemento ya cubre lo demás.
+  const before = stage?.startsWith("PREGNANCY") && patient.lastPeriodOn
+    ? await db.measurement.findFirst({ where: { patientId, typeCode: "weight", measuredOn: { lte: patient.lastPeriodOn } }, orderBy: [{ measuredOn: "desc" }, { createdAt: "desc" }] })
+    : null;
+  const weight = before?.value ?? current;
   if (!weight || !height) throw new UserError("Registra antes el peso y la altura.");
   const ageYears = ageOn(patient.birthDate, today());
   if (ageYears < ADULT_AGE) throw new UserError("Es menor de edad: hacen falta tablas propias y no se calcula.");
@@ -39,7 +48,7 @@ export async function saveEnergyPlan(professionalId: string, patientId: string, 
   const method = input.method ?? "PAL";
   let needs, macros;
   try {
-    needs = energyNeeds({ ...input, method, sex: patient.sex, weightKg: weight, heightCm: height, ageYears, fatFreeMassKg });
+    needs = energyNeeds({ ...input, lifeStage: stage, method, sex: patient.sex, weightKg: weight, heightCm: height, ageYears, fatFreeMassKg });
     macros = input.proteinPerKg !== undefined && input.fatPerKg !== undefined
       ? macrosFromPerKg(needs.targetKcal, weight, input.proteinPerKg, input.fatPerKg)
       : { carbPct: input.carbPct ?? 0, proteinPct: input.proteinPct ?? 0, fatPct: input.fatPct ?? 0 };
@@ -49,6 +58,7 @@ export async function saveEnergyPlan(professionalId: string, patientId: string, 
   }
   const data = {
     name,
+    lifeStage: stage,
     weightKg: weight,
     heightCm: height,
     ageYears,
