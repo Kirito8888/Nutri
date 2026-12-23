@@ -1,6 +1,7 @@
 node_modules/
 .next/
-data/
+# La base local; no los alimentos que vienen con la app (prisma/data).
+/data/
 storage/
 *.db
 *.db-journal
